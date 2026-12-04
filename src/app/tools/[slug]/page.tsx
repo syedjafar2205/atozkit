@@ -19,6 +19,7 @@ import { SocialParityRenderer } from "@/components/tools/SocialParityTools";
 import { BusinessParityRenderer } from "@/components/tools/BusinessParityTools";
 import { SecurityParityRenderer } from "@/components/tools/SecurityParityTools";
 import { DataParityRenderer } from "@/components/tools/DataParityTools";
+import { DesignParityRenderer } from "@/components/tools/DesignParityTools";
 
 export default function ToolPage() {
   const params = useParams<{ slug: string }>();
@@ -148,7 +149,8 @@ export default function ToolPage() {
           SocialParityRenderer(rendererProps) ||
           BusinessParityRenderer(rendererProps) ||
           SecurityParityRenderer(rendererProps) ||
-          DataParityRenderer(rendererProps) || (
+          DataParityRenderer(rendererProps) ||
+          DesignParityRenderer(rendererProps) || (
             <div className="brutal-card p-8 text-center text-sm text-[var(--ink-muted)]">
               Tool workspace unavailable.
             </div>
