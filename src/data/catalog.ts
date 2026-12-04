@@ -3979,7 +3979,6 @@ export const TOOLS: ToolMeta[] = [
     ["roman-numerals", "Roman Numeral Converter", "Convert integers (1–3999) to Roman numerals.", ["roman", "numerals", "convert"]],
     ["number-to-words", "Number Inspector & Converter", "Convert numbers across decimal, hex, binary, and Roman.", ["number", "words", "convert"]],
     ["wifi-qr", "Wi-Fi QR Code Generator", "Generate scannable WPA/WPA2 Wi-Fi login QR codes.", ["wifi", "qr", "network"]],
-    ["vcard-qr", "Contact vCard QR Generator", "Create scannable vCard contact QR codes.", ["vcard", "qr", "contact"]],
     ["qr-scanner", "QR & Barcode Image Scanner", "Scan QR codes and barcodes from uploaded images.", ["qr", "scanner", "decode"]],
     ["ean-barcode", "EAN-13 Barcode Generator", "Render clean SVG EAN-13 style barcodes.", ["ean", "barcode", "svg"]],
     ["upc-barcode", "UPC-A Barcode Generator", "Render clean SVG UPC-A style barcodes.", ["upc", "barcode", "svg"]],

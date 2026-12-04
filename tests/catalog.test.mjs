@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { TOOLS, CATEGORIES } from "../src/data/catalog.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 
 test("all catalog slugs have tool implementations", () => {
-  const catalog = fs.readFileSync(path.join(root, "src/data/catalog.ts"), "utf8");
-  const slugs = [...catalog.matchAll(/slug:\s*"([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(slugs.length >= 60, `Expected >= 60 tools, found ${slugs.length}`);
+  const slugs = TOOLS.map((t) => t.slug);
+  assert.ok(slugs.length >= 500, `Expected >= 500 tools, found ${slugs.length}`);
   assert.equal(slugs.length, new Set(slugs).size, "Duplicate tool slugs found");
 
   const toolCode = fs
@@ -27,13 +27,13 @@ test("all catalog slugs have tool implementations", () => {
 });
 
 test("all 12 categories have at least 3 tools", () => {
-  const catalog = fs.readFileSync(path.join(root, "src/data/catalog.ts"), "utf8");
-  const catIds = [...catalog.matchAll(/id:\s*"([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(catIds.length, 12, "Expected 12 categories");
+  assert.equal(CATEGORIES.length, 12, "Expected 12 categories");
 
-  for (const id of catIds) {
-    const matches = [...catalog.matchAll(new RegExp(`category:\\s*"${id}"`, "g"))];
-    assert.ok(matches.length >= 3, `Category ${id} has too few tools (${matches.length})`);
+  for (const cat of CATEGORIES) {
+    const count = TOOLS.filter(
+      (t) => t.category === cat.id || t.secondaryCategories?.includes(cat.id)
+    ).length;
+    assert.ok(count >= 3, `Category ${cat.id} has too few tools (${count})`);
   }
 });
 
