@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { ToolProps } from "./DataTools";
 import { FilePickerButton } from "@/components/FilePickerButton";
 import { downloadBlob, downloadText } from "@/lib/fileUtils";
 
-// Printable Document Builder (Quote, Bill, Packing Slip, PO, Proforma, Credit Note, Timesheet)
+// Printable & PDF Document Builder (Quote, Bill, Packing Slip, PO, Proforma, Credit Note, Timesheet)
 const DOC_TITLES: Record<string, string> = {
   "quote-generator": "QUOTE / ESTIMATE",
   "bill-generator": "SIMPLE BILL",
@@ -24,49 +25,150 @@ function BusinessDocTool({ slug, onStatus }: ToolProps) {
   const [from, setFrom] = useState("AtoZ Kit Studio");
   const [to, setTo] = useState("Client Corp");
   const [refNo, setRefNo] = useState(`DOC-${new Date().getFullYear()}-001`);
+  const [dateStr, setDateStr] = useState(new Date().toISOString().slice(0, 10));
+  const [currency, setCurrency] = useState("$");
+  const [taxRate, setTaxRate] = useState(0);
   const [rate, setRate] = useState(75);
-  const [items, setItems] = useState([{ desc: isHours ? "Frontend Engineering (hrs)" : "Consulting & Delivery", qty: isHours ? 8 : 1, price: isHours ? 75 : 450 }]);
+  const [notes, setNotes] = useState("Thank you for your business.");
+  const [items, setItems] = useState([
+    { desc: isHours ? "Frontend Engineering (hrs)" : "Consulting & Delivery", qty: isHours ? 8 : 1, price: isHours ? 75 : 450 },
+  ]);
 
-  const total = items.reduce((s, it) => s + it.qty * (isHours ? rate : it.price), 0);
+  const subtotal = items.reduce((s, it) => s + it.qty * (isHours ? rate : it.price), 0);
+  const taxAmt = subtotal * (taxRate / 100);
+  const total = subtotal + taxAmt;
 
   useEffect(() => {
-    onStatus(`${docTitle} · ${refNo} · ${isPacking ? `${items.reduce((s, i) => s + i.qty, 0)} units` : `$${total.toFixed(2)}`}`);
-  }, [docTitle, refNo, total, isPacking, items, onStatus]);
+    onStatus(`${docTitle} · ${refNo} · ${isPacking ? `${items.reduce((s, i) => s + i.qty, 0)} units` : `${currency}${total.toFixed(2)}`}`);
+  }, [docTitle, refNo, total, isPacking, items, currency, onStatus]);
+
+  const exportPdf = async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595.28, 841.89]); // A4
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const { height } = page.getSize();
+    const safe = (s: string) => s.replace(/[^\x20-\x7E]/g, "");
+
+    page.drawText(safe(docTitle), { x: 48, y: height - 56, size: 22, font: bold, color: rgb(0.07, 0.07, 0.07) });
+    page.drawText(`Ref: ${safe(refNo)}   Date: ${safe(dateStr)}`, { x: 48, y: height - 78, size: 10, font, color: rgb(0.35, 0.35, 0.35) });
+    page.drawText(`From: ${safe(from)}`, { x: 48, y: height - 110, size: 11, font: bold });
+    page.drawText(`To: ${safe(to)}`, { x: 320, y: height - 110, size: 11, font: bold });
+
+    let y = height - 150;
+    page.drawText("Description", { x: 48, y, size: 10, font: bold });
+    page.drawText(isHours ? "Hours" : "Qty", { x: 360, y, size: 10, font: bold });
+    if (!isPacking) page.drawText("Amount", { x: 460, y, size: 10, font: bold });
+    y -= 18;
+
+    for (const it of items) {
+      const lineAmt = it.qty * (isHours ? rate : it.price);
+      page.drawText(safe(it.desc).slice(0, 48), { x: 48, y, size: 10, font });
+      page.drawText(String(it.qty), { x: 360, y, size: 10, font });
+      if (!isPacking) page.drawText(`${safe(currency)}${lineAmt.toFixed(2)}`, { x: 460, y, size: 10, font });
+      y -= 18;
+    }
+
+    if (!isPacking) {
+      y -= 12;
+      if (taxRate > 0) {
+        page.drawText(`Subtotal: ${safe(currency)}${subtotal.toFixed(2)}`, { x: 380, y, size: 10, font });
+        y -= 16;
+        page.drawText(`Tax (${taxRate}%): ${safe(currency)}${taxAmt.toFixed(2)}`, { x: 380, y, size: 10, font });
+        y -= 18;
+      }
+      page.drawText(`Total: ${safe(currency)}${total.toFixed(2)}`, { x: 380, y, size: 13, font: bold });
+    }
+    if (notes.trim()) {
+      page.drawText(`Notes: ${safe(notes).slice(0, 80)}`, { x: 48, y: 64, size: 9, font, color: rgb(0.35, 0.35, 0.35) });
+    }
+
+    const bytes = await doc.save();
+    downloadBlob(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }), `${slug}-${refNo}.pdf`);
+    onStatus(`Downloaded ${slug}-${refNo}.pdf`);
+  };
 
   return (
-    <div className="brutal-card p-5 space-y-4">
-      <div className="flex items-center justify-between border-b border-[var(--border-ink)] pb-3">
-        <div className="font-black text-lg">{docTitle}</div>
-        <button onClick={() => window.print()} className="px-4 py-2 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs uppercase brutal-btn">
-          Print / Save PDF
-        </button>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
-        <label>From<input value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
-        <label>To<input value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
-        <label>Reference #<input value={refNo} onChange={(e) => setRefNo(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
-      </div>
-      {isHours && (
-        <label className="block text-xs font-bold">
-          Hourly Rate ($)
-          <input type="number" value={rate} onChange={(e) => setRate(Number(e.target.value))} className="ml-2 w-28 p-1.5 bg-[var(--paper)] border border-[var(--border-ink)] rounded" />
-        </label>
-      )}
-      <div className="space-y-2">
-        {items.map((it, idx) => (
-          <div key={idx} className="grid grid-cols-12 gap-2 text-xs">
-            <input value={it.desc} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} className="col-span-6 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" />
-            <input type="number" value={it.qty} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, qty: Number(e.target.value) } : x)))} className="col-span-2 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" />
-            {!isPacking && !isHours && (
-              <input type="number" value={it.price} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, price: Number(e.target.value) } : x)))} className="col-span-4 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" />
-            )}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="lg:col-span-7 brutal-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-ink)] pb-3">
+          <div className="font-black text-lg">{docTitle}</div>
+          <div className="flex gap-2">
+            <button onClick={exportPdf} className="px-4 py-2 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs uppercase brutal-btn">
+              Download PDF
+            </button>
+            <button onClick={() => window.print()} className="px-3 py-2 bg-[var(--paper-3)] font-bold text-xs uppercase brutal-btn">
+              Print
+            </button>
           </div>
-        ))}
-        <button onClick={() => setItems((p) => [...p, { desc: "Additional item", qty: 1, price: 100 }])} className="px-3 py-1 bg-[var(--paper-3)] border border-[var(--border-ink)] rounded text-xs font-bold">
-          + Add Line
-        </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+          <label>From<input value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
+          <label>To<input value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
+          <label>Reference #<input value={refNo} onChange={(e) => setRefNo(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
+          <label>Date<input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" /></label>
+        </div>
+        {!isPacking && (
+          <div className="grid grid-cols-3 gap-3 text-xs font-bold">
+            <label>Currency
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg">
+                <option value="$">USD ($)</option><option value="EUR ">EUR (€)</option><option value="GBP ">GBP (£)</option><option value="INR ">INR (₹)</option>
+              </select>
+            </label>
+            <label>Tax (%)<input type="number" min={0} max={50} value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+            {isHours && <label>Hourly Rate<input type="number" value={rate} onChange={(e) => setRate(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>}
+          </div>
+        )}
+        <div className="space-y-2">
+          {items.map((it, idx) => (
+            <div key={idx} className="grid grid-cols-12 gap-2 text-xs items-center">
+              <input value={it.desc} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))} className="col-span-6 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg" />
+              <input type="number" value={it.qty} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, qty: Number(e.target.value) } : x)))} className="col-span-2 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" />
+              {!isPacking && !isHours && (
+                <input type="number" value={it.price} onChange={(e) => setItems((p) => p.map((x, i) => (i === idx ? { ...x, price: Number(e.target.value) } : x)))} className="col-span-3 p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" />
+              )}
+              <button type="button" onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="col-span-1 p-2 text-center font-bold hover:text-red-500">×</button>
+            </div>
+          ))}
+          <button onClick={() => setItems((p) => [...p, { desc: "Additional item", qty: 1, price: 100 }])} className="px-3 py-1 bg-[var(--paper-3)] border border-[var(--border-ink)] rounded text-xs font-bold">
+            + Add Line
+          </button>
+        </div>
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes / Terms…" className="w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg text-xs" />
       </div>
-      {!isPacking && <div className="font-black text-xl text-right">Total: ${total.toFixed(2)}</div>}
+
+      {/* Live Document Preview */}
+      <div className="lg:col-span-5 bg-white text-[#111111] border-2 border-[var(--border-ink)] rounded-xl p-6 shadow-[0_4px_0_0_var(--shadow-color)] flex flex-col justify-between min-h-[360px]">
+        <div className="space-y-4">
+          <div className="flex justify-between items-start border-b-2 border-[#111111] pb-3">
+            <div>
+              <div className="font-black text-xl tracking-tight">{docTitle}</div>
+              <div className="font-mono text-[11px] text-[#52525b]">{refNo} · {dateStr}</div>
+            </div>
+            <div className="text-right text-xs">
+              <div className="font-bold">{from}</div>
+              <div className="text-[#52525b]">To: {to}</div>
+            </div>
+          </div>
+          <div className="space-y-1.5 text-xs">
+            {items.map((it, i) => (
+              <div key={i} className="flex justify-between border-b border-[#e4e4e7] py-1">
+                <span>{it.desc} × {it.qty}</span>
+                {!isPacking && <span className="font-mono font-bold">{currency}{(it.qty * (isHours ? rate : it.price)).toFixed(2)}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="pt-4 border-t-2 border-[#111111] space-y-1 text-right">
+          {!isPacking && (
+            <>
+              {taxRate > 0 && <div className="text-xs text-[#52525b]">Tax ({taxRate}%): {currency}{taxAmt.toFixed(2)}</div>}
+              <div className="font-black text-2xl">Total: {currency}{total.toFixed(2)}</div>
+            </>
+          )}
+          {notes && <div className="text-[11px] text-[#52525b] text-left pt-2">{notes}</div>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -166,7 +268,7 @@ function BusinessCalcTool({ slug, onStatus }: ToolProps) {
         {output.cards.map(([k, v]) => (
           <div key={k} className="brutal-card p-4">
             <div className="mono-label text-[var(--ink-muted)]">{k}</div>
-            <div className="font-mono font-black text-2xl text-[var(--accent-yellow)] mt-1">{v}</div>
+            <div className="font-mono font-black text-2xl text-[var(--ink)] mt-1">{v}</div>
           </div>
         ))}
       </div>
