@@ -80,32 +80,101 @@ export default function CategoryPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
-      <div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 mono-label text-[var(--ink-muted)] hover:text-[var(--ink)] mb-4"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          All Categories
-        </Link>
-        <div className="flex items-start gap-4">
-          <div
-            className="p-3 border-2 border-[var(--border-ink)] shrink-0"
-            style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
-          >
-            <CategoryIcon category={cat.id} className="w-7 h-7" />
+      {/* Colored Category Hero Banner */}
+      <div
+        className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-ink)] p-6 sm:p-8"
+        style={{
+          backgroundColor: cat.badgeColor,
+          color: cat.badgeText,
+          boxShadow: "0 4px 0 0 var(--shadow-color)",
+        }}
+      >
+        <div className="relative z-10 max-w-2xl space-y-3">
+          <div className="inline-flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded border border-current/40 bg-white/60 text-[#111] font-mono text-[11px] font-bold">
+              {cat.order}
+            </span>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider opacity-80">
+              Category
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="mono-label text-[var(--ink-muted)]">{cat.order}</span>
-              <h1 className="font-black text-3xl sm:text-4xl uppercase tracking-tight">
-                {cat.name}
-              </h1>
-            </div>
-            <p className="text-sm text-[var(--ink-muted)] mt-1">{cat.description}</p>
+          <h1 className="font-black text-4xl sm:text-5xl uppercase tracking-tight leading-none">
+            {cat.name} Tools
+          </h1>
+          <p className="text-sm sm:text-base font-medium opacity-90">{cat.description}</p>
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <span className="px-3 py-1 rounded-md bg-[#111] text-white font-mono text-xs font-bold uppercase">
+              {categoryTools.length} Tools
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wide opacity-85">
+              <span className="w-2 h-2 rounded-full bg-[#111]" />
+              Everything runs locally
+            </span>
           </div>
         </div>
+        <div className="pointer-events-none hidden sm:flex absolute right-6 top-1/2 -translate-y-1/2 opacity-15">
+          <CategoryIcon category={cat.id} className="w-36 h-36" />
+        </div>
       </div>
+
+      {/* Featured Section */}
+      {!filterText.trim() && inputFilter === "All" && categoryTools.length >= 2 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-4">
+            <h2 className="font-black text-base uppercase tracking-wider shrink-0">Featured</h2>
+            <div className="h-[1.5px] flex-1 bg-[var(--border-ink)]/30" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {categoryTools
+              .filter((t) => t.popular)
+              .concat(categoryTools.filter((t) => !t.popular))
+              .slice(0, 2)
+              .map((t) => (
+                <Link
+                  key={t.slug}
+                  href={`/tools/${t.slug}`}
+                  className="brutal-card overflow-hidden flex flex-col group hover:-translate-y-0.5 transition-transform"
+                >
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--border-ink)]/20 bg-[var(--paper-2)]">
+                    <span className="mono-label text-[10px] text-[var(--ink-muted)] uppercase">{cat.name}</span>
+                    <span className="mono-label text-[10px] font-bold text-[var(--ink-muted)] uppercase">Featured</span>
+                  </div>
+                  <div
+                    className="h-32 diagonal-stripes flex items-center justify-center border-b border-[var(--border-ink)]/20"
+                    style={{ backgroundColor: `${cat.badgeColor}28` }}
+                  >
+                    <div className="px-4 py-3 rounded-xl bg-[var(--paper-2)] border-[1.5px] border-[var(--border-ink)] shadow-[0_3px_0_0_var(--shadow-color)] flex items-center gap-3">
+                      <span
+                        className="w-8 h-8 rounded-lg border border-[var(--border-ink)] flex items-center justify-center"
+                        style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
+                      >
+                        <CategoryIcon category={cat.id} className="w-4 h-4" />
+                      </span>
+                      <div className="text-left">
+                        <div className="font-mono text-[10px] text-[var(--ink-muted)] uppercase">{t.inputKinds.join(" · ")}</div>
+                        <div className="font-bold text-xs text-[var(--ink)]">{t.name}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4 flex items-start gap-3">
+                    <span
+                      className="w-8 h-8 rounded-lg border border-[var(--border-ink)] flex items-center justify-center shrink-0 mt-0.5"
+                      style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
+                    >
+                      <CategoryIcon category={cat.id} className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-black text-base uppercase tracking-tight group-hover:underline">
+                        {t.name}
+                      </h3>
+                      <p className="text-xs text-[var(--ink-muted)] mt-1 line-clamp-2">{t.description}</p>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
 
       {/* Filter & Sort Controls */}
       <div className="brutal-card p-4 space-y-4">

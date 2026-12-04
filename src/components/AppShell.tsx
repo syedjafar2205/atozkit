@@ -283,9 +283,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   return (
                     <div key={cat.id}>
                       <div
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border transition-colors ${
-                          active || isOpen
-                            ? "bg-[var(--paper-3)] border-[var(--border-strong)] font-bold"
+                        style={
+                          active
+                            ? {
+                                backgroundColor: cat.badgeColor,
+                                color: cat.badgeText,
+                                boxShadow: "0 2px 0 0 var(--shadow-color)",
+                              }
+                            : undefined
+                        }
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border-[1.5px] transition-colors ${
+                          active
+                            ? "border-[var(--border-ink)] font-bold"
+                            : isOpen
+                            ? "bg-[var(--paper-3)] border-[var(--border-ink)] font-bold"
                             : "border-transparent hover:bg-[var(--paper-3)]"
                         }`}
                       >
