@@ -3928,6 +3928,7 @@ export const TOOLS: ToolMeta[] = [
     ["percentage-change", "Percentage Change Calculator", "Calculate percent increase or decrease between values.", ["percentage change", "growth"]],
     ["ratio-calculator", "Ratio Simplifier", "Simplify any two numbers into lowest-terms ratio.", ["ratio", "simplify", "math"]],
     ["scientific-calculator", "Scientific Expression Calculator", "Evaluate JavaScript Math expressions instantaneously.", ["scientific", "calculator", "math"]],
+    ["scientific-calculator-pro", "Scientific Calculator Pro", "Full scientific keypad with trig, logs, roots, DEG/RAD, and history.", ["scientific", "calculator", "pro", "trig"]],
     ["unit-price", "Unit Price Comparison", "Find exact cost per unit for smart shopping.", ["unit price", "cost", "shopping"]],
     ["average-calculator", "Average / Mean / Median Calculator", "Compute mean, median, sum, and count from number lists.", ["average", "mean", "median"]],
     ["weighted-average", "Weighted Average & Stats", "Analyze number lists with instant summary metrics.", ["weighted", "average", "stats"]],

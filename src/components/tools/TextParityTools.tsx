@@ -458,7 +458,23 @@ function DiffAndReplaceTool({ slug, onStatus }: ToolProps) {
 
   const aLines = left.split(/\r?\n/);
   const bLines = right.split(/\r?\n/);
-  const maxLen = Math.max(aLines.length, bLines.length);
+  // LCS line diff so insertions/deletions stay aligned
+  const m = aLines.length, n = bLines.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i][j] = aLines[i] === bLines[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const diffRows: { type: "same" | "del" | "add"; line: string }[] = [];
+  let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (aLines[i] === bLines[j]) { diffRows.push({ type: "same", line: aLines[i++] }); j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) diffRows.push({ type: "del", line: aLines[i++] });
+    else diffRows.push({ type: "add", line: bLines[j++] });
+  }
+  while (i < m) diffRows.push({ type: "del", line: aLines[i++] });
+  while (j < n) diffRows.push({ type: "add", line: bLines[j++] });
 
   return (
     <div className="space-y-4">
@@ -467,24 +483,21 @@ function DiffAndReplaceTool({ slug, onStatus }: ToolProps) {
         <textarea value={right} onChange={(e) => setRight(e.target.value)} rows={7} className="w-full p-3 rounded-xl border border-border bg-surface font-mono text-xs" />
       </div>
       <div className="rounded-xl border border-border overflow-hidden font-mono text-xs">
-        {Array.from({ length: maxLen }).map((_, i) => {
-          const a = aLines[i] ?? "";
-          const b = bLines[i] ?? "";
-          if (a === b) {
-            return (
-              <div key={i} className="px-3 py-1 bg-surface text-muted">
-                {"  "}
-                {a}
-              </div>
-            );
-          }
-          return (
-            <React.Fragment key={i}>
-              {aLines[i] !== undefined && <div className="px-3 py-1 bg-red-500/15 text-red-400">- {a}</div>}
-              {bLines[i] !== undefined && <div className="px-3 py-1 bg-emerald-500/15 text-emerald-400">+ {b}</div>}
-            </React.Fragment>
-          );
-        })}
+        {diffRows.map((r, idx) => (
+          <div
+            key={idx}
+            className={`px-3 py-1 ${
+              r.type === "del"
+                ? "bg-red-500/15 text-red-500"
+                : r.type === "add"
+                ? "bg-emerald-500/15 text-emerald-500"
+                : "bg-surface text-muted"
+            }`}
+          >
+            {r.type === "del" ? "- " : r.type === "add" ? "+ " : "  "}
+            {r.line}
+          </div>
+        ))}
       </div>
     </div>
   );

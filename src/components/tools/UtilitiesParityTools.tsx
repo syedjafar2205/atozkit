@@ -18,6 +18,7 @@ const UTIL_KIND: Record<string, "unit" | "math" | "finance" | "time" | "random" 
   "percentage-change": "math",
   "ratio-calculator": "math",
   "scientific-calculator": "math",
+  "scientific-calculator-pro": "math",
   "unit-price": "math",
   "average-calculator": "math",
   "weighted-average": "math",
@@ -154,12 +155,110 @@ function UnitTool({ slug, onStatus }: ToolProps) {
   );
 }
 
+function ScientificCalcPanel({ onStatus }: { onStatus: (m: string) => void }) {
+  const [expr, setExpr] = useState("sin(30) + sqrt(144)");
+  const [deg, setDeg] = useState(true);
+  const [history, setHistory] = useState<string[]>([]);
+
+  const evalExpr = (raw: string): string => {
+    try {
+      const toRad = (x: number) => (deg ? (x * Math.PI) / 180 : x);
+      const sin = (x: number) => Math.sin(toRad(x));
+      const cos = (x: number) => Math.cos(toRad(x));
+      const tan = (x: number) => Math.tan(toRad(x));
+      const sqrt = Math.sqrt;
+      const log = Math.log10;
+      const ln = Math.log;
+      const pi = Math.PI;
+      const e = Math.E;
+      const clean = raw.replace(/\^/g, "**").replace(/π/g, "pi").replace(/√/g, "sqrt");
+      const val = Function("sin", "cos", "tan", "sqrt", "log", "ln", "pi", "e", `"use strict"; return (${clean});`)(
+        sin, cos, tan, sqrt, log, ln, pi, e
+      );
+      if (typeof val === "number" && !isNaN(val)) return Number(val.toPrecision(12)).toString();
+      return String(val);
+    } catch {
+      return "Error";
+    }
+  };
+
+  const result = evalExpr(expr);
+  const pushKey = (k: string) => {
+    if (k === "AC") setExpr("");
+    else if (k === "DEL") setExpr((p) => p.slice(0, -1));
+    else if (k === "=") {
+      const r = evalExpr(expr);
+      if (r !== "Error") setHistory((h) => [`${expr} = ${r}`, ...h.slice(0, 7)]);
+      onStatus(`${expr} = ${r}`);
+    } else {
+      setExpr((p) => p + k);
+    }
+  };
+
+  const keys = [
+    ["sin(", "cos(", "tan(", "DEL", "AC"],
+    ["ln(", "log(", "sqrt(", "(", ")"],
+    ["7", "8", "9", "/", "^"],
+    ["4", "5", "6", "*", "pi"],
+    ["1", "2", "3", "-", "e"],
+    ["0", ".", "%", "+", "="],
+  ];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="lg:col-span-7 brutal-card p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => setDeg((d) => !d)} className="px-2.5 py-1 brutal-btn bg-[var(--paper)] mono-label text-[10px] font-bold">
+            {deg ? "DEG" : "RAD"}
+          </button>
+          <span className="mono-label text-[10px] text-[var(--ink-muted)]">SCIENTIFIC KEYPAD</span>
+        </div>
+        <input value={expr} onChange={(e) => setExpr(e.target.value)} className="w-full p-3 rounded-lg border-[1.5px] border-[var(--border-ink)] bg-[var(--paper)] font-mono text-base font-bold text-right" />
+        <div className="p-3 rounded-lg border border-[var(--border-ink)] bg-[var(--paper-3)] font-mono text-2xl font-black text-right">
+          = {result}
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {keys.flat().map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => pushKey(k)}
+              className={`py-2.5 rounded-lg font-mono text-xs font-bold brutal-btn ${
+                k === "="
+                  ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)]"
+                  : k === "AC" || k === "DEL"
+                  ? "bg-[#ff7e6b] text-[#111]"
+                  : "bg-[var(--paper-2)]"
+              }`}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lg:col-span-5 brutal-card p-4 space-y-2">
+        <div className="mono-label font-bold text-[var(--ink-muted)]">HISTORY</div>
+        {history.length === 0 ? (
+          <p className="text-xs text-[var(--ink-muted)]">Press = to save expressions to history.</p>
+        ) : (
+          <div className="space-y-1.5 font-mono text-xs">
+            {history.map((h, i) => (
+              <button key={i} type="button" onClick={() => setExpr(h.split(" = ")[0])} className="w-full text-left p-2 rounded border border-[var(--border-ink)] bg-[var(--paper)] hover:bg-[var(--paper-3)]">
+                {h}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MathTool({ slug, onStatus }: ToolProps) {
   const [a, setA] = useState(25);
   const [b, setB] = useState(200);
   const [c, setC] = useState(-10);
   const [listInput, setListInput] = useState("10, 20, 30, 40, 50");
-  const [expr, setExpr] = useState("Math.sqrt(144) + Math.pow(2, 5)");
 
   const resultCards = useMemo(() => {
     const gcd = (x: number, y: number): number => (y === 0 ? Math.abs(x) : gcd(y, x % y));
@@ -217,25 +316,19 @@ function MathTool({ slug, onStatus }: ToolProps) {
         const g = gcd(Math.round(a), Math.round(b)) || 1;
         return [["Simplified", `${Math.round(a) / g}/${Math.round(b) / g}`], ["Decimal", (a / Math.max(1e-9, b)).toFixed(6)]];
       }
-      case "scientific-calculator": {
-        try {
-          const val = Function(`"use strict"; return (${expr});`)();
-          return [["Result", String(val)]];
-        } catch {
-          return [["Result", "Invalid expression"]];
-        }
-      }
       default:
         return [];
     }
-  }, [slug, a, b, c, listInput, expr]);
+  }, [slug, a, b, c, listInput]);
+
+  if (slug === "scientific-calculator" || slug === "scientific-calculator-pro") {
+    return <ScientificCalcPanel onStatus={onStatus} />;
+  }
 
   return (
     <div className="space-y-4">
       {slug === "average-calculator" || slug === "weighted-average" ? (
         <input value={listInput} onChange={(e) => setListInput(e.target.value)} className="w-full p-3 rounded-xl border border-border bg-surface font-mono text-sm" />
-      ) : slug === "scientific-calculator" ? (
-        <input value={expr} onChange={(e) => { setExpr(e.target.value); onStatus("Evaluated"); }} className="w-full p-3 rounded-xl border border-border bg-surface font-mono text-sm" />
       ) : (
         <div className="grid sm:grid-cols-3 gap-3 max-w-lg">
           <label className="text-xs font-semibold">Value A<input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full p-2 rounded-lg border border-border bg-surface font-mono" /></label>
@@ -435,7 +528,32 @@ function RandomAndBaseTool({ slug, onStatus }: ToolProps) {
     }
   };
 
-  if (slug === "number-base-converter" || slug === "roman-numerals" || slug === "number-to-words") {
+  if (slug === "number-to-words") {
+    const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+    const toWords = (n: number): string => {
+      if (n === 0) return "Zero";
+      if (n < 20) return ones[n];
+      if (n < 100) return `${tens[Math.floor(n / 10)]}${n % 10 ? " " + ones[n % 10] : ""}`;
+      if (n < 1000) return `${ones[Math.floor(n / 100)]} Hundred${n % 100 ? " " + toWords(n % 100) : ""}`;
+      if (n < 1_000_000) return `${toWords(Math.floor(n / 1000))} Thousand${n % 1000 ? " " + toWords(n % 1000) : ""}`;
+      if (n < 1_000_000_000) return `${toWords(Math.floor(n / 1_000_000))} Million${n % 1_000_000 ? " " + toWords(n % 1_000_000) : ""}`;
+      return "Number too large";
+    };
+    const parsed = Math.max(0, Math.floor(Number(val.replace(/,/g, "")) || 0));
+    const words = toWords(parsed);
+    return (
+      <div className="brutal-card p-5 space-y-4">
+        <input value={val} onChange={(e) => setVal(e.target.value)} className="w-full p-3 rounded-lg border-[1.5px] border-[var(--border-ink)] bg-[var(--paper)] font-mono text-lg font-bold" />
+        <div className="p-4 rounded-lg border border-[var(--border-ink)] bg-[var(--paper-3)] font-bold text-lg">{words}</div>
+        <button type="button" onClick={() => { navigator.clipboard.writeText(words); onStatus("Copied words"); }} className="px-4 py-2 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold inline-flex items-center gap-2">
+          <Copy className="w-3.5 h-3.5" /> Copy Words
+        </button>
+      </div>
+    );
+  }
+
+  if (slug === "number-base-converter" || slug === "roman-numerals") {
     const num = parseInt(val, fromBase) || 0;
     const toRoman = (n: number) => {
       if (n <= 0 || n >= 4000) return "1–3999 only";

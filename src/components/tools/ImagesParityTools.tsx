@@ -90,6 +90,12 @@ function ImagePixelFilterTool({ slug, onStatus, initialFile }: ToolProps) {
   const [tintA, setTintA] = useState("#0f172a");
   const [tintB, setTintB] = useState("#38bdf8");
   const [cbMode, setCbMode] = useState<"protanopia" | "deuteranopia" | "tritanopia">("deuteranopia");
+  const [bright, setBright] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [saturate, setSaturate] = useState(100);
+  const [hue, setHue] = useState(0);
+  const [blurPx, setBlurPx] = useState(0);
+  const [sepiaPct, setSepiaPct] = useState(0);
 
   const loadImg = (f: File) => {
     const im = new Image();
@@ -114,6 +120,13 @@ function ImagePixelFilterTool({ slug, onStatus, initialFile }: ToolProps) {
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext("2d")!;
+
+    if (slug === "photo-editor" || slug === "image-effects") {
+      ctx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${saturate}%) hue-rotate(${hue}deg) blur(${blurPx}px) sepia(${sepiaPct}%)`;
+      ctx.drawImage(img, 0, 0, w, h);
+      ctx.filter = "none";
+      return;
+    }
 
     if (slug === "blur-image") {
       ctx.filter = `blur(${Math.max(1, Math.round(amount / 2))}px)`;
@@ -253,7 +266,7 @@ function ImagePixelFilterTool({ slug, onStatus, initialFile }: ToolProps) {
         }
       }
     }
-  }, [img, slug, amount, tintA, tintB, cbMode]);
+  }, [img, slug, amount, tintA, tintB, cbMode, bright, contrast, saturate, hue, blurPx, sepiaPct]);
 
   return (
     <div className="space-y-4">
@@ -262,6 +275,18 @@ function ImagePixelFilterTool({ slug, onStatus, initialFile }: ToolProps) {
         <span className="text-sm font-medium">{img ? `${img.width}×${img.height} loaded` : "Drop or select an image"}</span>
         <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadImg(f); }} />
       </label>
+
+      {(slug === "photo-editor" || slug === "image-effects") && (
+        <div className="brutal-card p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-bold">
+          <label>Brightness ({bright}%)<input type="range" min={30} max={200} value={bright} onChange={(e) => setBright(Number(e.target.value))} className="w-full" /></label>
+          <label>Contrast ({contrast}%)<input type="range" min={30} max={200} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full" /></label>
+          <label>Saturation ({saturate}%)<input type="range" min={0} max={200} value={saturate} onChange={(e) => setSaturate(Number(e.target.value))} className="w-full" /></label>
+          <label>Hue ({hue}°)<input type="range" min={0} max={360} value={hue} onChange={(e) => setHue(Number(e.target.value))} className="w-full" /></label>
+          <label>Blur ({blurPx}px)<input type="range" min={0} max={16} value={blurPx} onChange={(e) => setBlurPx(Number(e.target.value))} className="w-full" /></label>
+          <label>Sepia ({sepiaPct}%)<input type="range" min={0} max={100} value={sepiaPct} onChange={(e) => setSepiaPct(Number(e.target.value))} className="w-full" /></label>
+          <button type="button" onClick={() => { setBright(100); setContrast(100); setSaturate(100); setHue(0); setBlurPx(0); setSepiaPct(0); }} className="col-span-full sm:col-span-1 px-3 py-1.5 brutal-btn bg-[var(--paper)] text-xs font-bold">Reset Adjustments</button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-4">
         {["posterize-image", "threshold-image", "gamma-correction", "hue-shift", "blur-image", "film-grain", "halftone-generator", "image-pixelate", "pixel-art-maker"].includes(slug) && (
@@ -316,6 +341,10 @@ function ImageGeomTool({ slug, onStatus, initialFile }: ToolProps) {
   const [borderColor, setBorderColor] = useState("#0f172a");
   const [overlayText, setOverlayText] = useState("© AtoZ Kit");
   const [quality, setQuality] = useState(0.82);
+  const [cropX, setCropX] = useState(10);
+  const [cropY, setCropY] = useState(10);
+  const [cropW, setCropW] = useState(80);
+  const [cropH, setCropH] = useState(80);
   const [base64Out, setBase64Out] = useState("");
 
   const loadFile = (f: File) => {
@@ -371,9 +400,13 @@ function ImageGeomTool({ slug, onStatus, initialFile }: ToolProps) {
       ctx.scale(flipH ? -1 : 1, flipH ? 1 : -1);
       ctx.drawImage(img, 0, 0);
     } else if (slug === "image-crop") {
-      c.width = Math.round(img.width * 0.7);
-      c.height = Math.round(img.height * 0.7);
-      ctx.drawImage(img, img.width * 0.15, img.height * 0.15, c.width, c.height, 0, 0, c.width, c.height);
+      const sx = Math.round((img.width * cropX) / 100);
+      const sy = Math.round((img.height * cropY) / 100);
+      const sw = Math.max(1, Math.round((img.width * cropW) / 100));
+      const sh = Math.max(1, Math.round((img.height * cropH) / 100));
+      c.width = sw;
+      c.height = sh;
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
     } else if (slug === "image-border") {
       c.width = img.width + borderPx * 2;
       c.height = img.height + borderPx * 2;
@@ -448,6 +481,14 @@ function ImageGeomTool({ slug, onStatus, initialFile }: ToolProps) {
       )}
       {slug === "image-optimizer" && (
         <label className="text-xs font-semibold block max-w-xs">Quality ({Math.round(quality * 100)}%)<input type="range" min={0.2} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>
+      )}
+      {slug === "image-crop" && (
+        <div className="brutal-card p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold">
+          <label>Left ({cropX}%)<input type="range" min={0} max={80} value={cropX} onChange={(e) => setCropX(Number(e.target.value))} className="w-full" /></label>
+          <label>Top ({cropY}%)<input type="range" min={0} max={80} value={cropY} onChange={(e) => setCropY(Number(e.target.value))} className="w-full" /></label>
+          <label>Width ({cropW}%)<input type="range" min={10} max={100 - cropX} value={cropW} onChange={(e) => setCropW(Number(e.target.value))} className="w-full" /></label>
+          <label>Height ({cropH}%)<input type="range" min={10} max={100 - cropY} value={cropH} onChange={(e) => setCropH(Number(e.target.value))} className="w-full" /></label>
+        </div>
       )}
 
       {img && slug !== "image-to-base64" && slug !== "image-dimensions" && (

@@ -146,10 +146,23 @@ function EncodeTool({ slug, onStatus, initialText }: ToolProps) {
 
 function UrlHttpTool({ slug, onStatus }: ToolProps) {
   const [urlStr, setUrlStr] = useState("https://github.com/syedjafar2205/atozkit?utm_source=demo&tab=tools");
+  const [curlRaw, setCurlRaw] = useState('curl -X POST "https://api.example.com/v1/items" -H "Authorization: Bearer token" -H "Content-Type: application/json" -d \'{"name":"AtoZ"}\'');
   const [method, setMethod] = useState("GET");
   const [resp, setResp] = useState("");
 
   const computed = useMemo(() => {
+    if (slug === "curl-converter") {
+      const mMatch = curlRaw.match(/(?:-X|--request)\s+([A-Z]+)/i);
+      const uMatch = curlRaw.match(/https?:\/\/[^\s'"]+/);
+      const headers = [...curlRaw.matchAll(/(?:-H|--header)\s+['"]([^'"]+)['"]/g)].map((h) => h[1]);
+      const dMatch = curlRaw.match(/(?:-d|--data|--data-raw)\s+['"]([^'"]+)['"]/);
+      const m = (mMatch?.[1] || (dMatch ? "POST" : "GET")).toUpperCase();
+      const target = uMatch?.[0] || "https://api.example.com";
+      const hdrObj = Object.fromEntries(headers.map((h) => { const idx = h.indexOf(":"); return idx > -1 ? [h.slice(0, idx).trim(), h.slice(idx + 1).trim()] : [h, ""]; }));
+      const fetchSnippet = `// fetch()\nconst res = await fetch("${target}", {\n  method: "${m}",${headers.length ? `\n  headers: ${JSON.stringify(hdrObj, null, 4)},` : ""}${dMatch ? `\n  body: ${JSON.stringify(dMatch[1])},` : ""}\n});\nconst data = await res.json();`;
+      const pySnippet = `# Python requests\nimport requests\nres = requests.${m.toLowerCase()}("${target}"${headers.length ? `, headers=${JSON.stringify(hdrObj)}` : ""}${dMatch ? `, data=${JSON.stringify(dMatch[1])}` : ""})`;
+      return `${fetchSnippet}\n\n${pySnippet}`;
+    }
     try {
       const u = new URL(urlStr.startsWith("http") ? urlStr : `https://${urlStr}`);
       if (slug === "utm-cleaner") {
@@ -164,7 +177,7 @@ function UrlHttpTool({ slug, onStatus }: ToolProps) {
         const parts = u.pathname.split("/").filter(Boolean);
         return JSON.stringify({ host: u.hostname, owner: parts[0] || "", repo: parts[1] || "", rest: parts.slice(2).join("/") }, null, 2);
       }
-      if (slug === "curl-generator" || slug === "curl-converter") {
+      if (slug === "curl-generator") {
         return `curl -X ${method} "${u.toString()}" \\\n  -H "Accept: application/json"`;
       }
       if (slug === "fetch-generator") {
@@ -195,13 +208,17 @@ function UrlHttpTool({ slug, onStatus }: ToolProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <select value={method} onChange={(e) => setMethod(e.target.value)} className="px-3 py-2 rounded-lg border border-border bg-surface text-sm">
-          <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
-        </select>
-        <input value={urlStr} onChange={(e) => setUrlStr(e.target.value)} className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-border bg-surface font-mono text-sm" />
-        {slug === "http-client" && <button type="button" onClick={sendLive} className="btn-primary">Send Request</button>}
-      </div>
+      {slug === "curl-converter" ? (
+        <textarea value={curlRaw} onChange={(e) => setCurlRaw(e.target.value)} rows={4} className="w-full p-3 rounded-xl border border-border bg-surface font-mono text-xs" placeholder="Paste curl command…" />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <select value={method} onChange={(e) => setMethod(e.target.value)} className="px-3 py-2 rounded-lg border border-border bg-surface text-sm">
+            <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+          </select>
+          <input value={urlStr} onChange={(e) => setUrlStr(e.target.value)} className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-border bg-surface font-mono text-sm" />
+          {slug === "http-client" && <button type="button" onClick={sendLive} className="btn-primary">Send Request</button>}
+        </div>
+      )}
       <pre className="p-4 rounded-xl border border-border bg-surface-2 font-mono text-xs overflow-auto">{slug === "http-client" && resp ? resp : computed}</pre>
     </div>
   );
