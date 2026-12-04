@@ -924,6 +924,7 @@ export function StudioProBatch3Renderer(props: ToolProps) {
       return <TransformFrameStudioPro {...props} />;
     case "screenshot-stitch-vertical":
     case "screenshot-stitch-horizontal":
+    case "image-combine":
       return <StitchImagesStudioPro {...props} />;
     case "image-viewer":
       return <ImageViewerStudioPro {...props} />;

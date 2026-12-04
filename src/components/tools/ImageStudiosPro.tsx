@@ -1148,7 +1148,6 @@ export function ImageStudiosProRenderer(props: ToolProps) {
     case "photo-to-sketch":
     case "halftone-generator":
     case "pixel-art-maker":
-    case "image-pixelate":
     case "colorize-image":
     case "vignette-effect":
     case "film-grain":
