@@ -431,8 +431,172 @@ function IconFaviconStudioPro({ slug, onStatus }: ToolProps) {
   );
 }
 
+// ============================================================================
+// 5. GIF MAKER STUDIO PRO (Pure-JS GIF89a Encoder + Timing/Size/Frames)
+// ============================================================================
+function encodeGif89a(frames: ImageData[], width: number, height: number, delayCs: number, loop: boolean): Uint8Array {
+  const out: number[] = [];
+  const pushStr = (s: string) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+  const push16 = (v: number) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+  // 216 web-safe palette (6x6x6) + 40 grays
+  const palette: number[] = [];
+  for (let r = 0; r < 6; r++) for (let g = 0; g < 6; g++) for (let b = 0; b < 6; b++) palette.push(r * 51, g * 51, b * 51);
+  for (let i = 0; i < 40; i++) { const v = Math.round((i / 39) * 255); palette.push(v, v, v); }
+
+  pushStr("GIF89a");
+  push16(width); push16(height);
+  out.push(0xf7, 0x00, 0x00); // GCT flag + 256 colors
+  out.push(...palette);
+  if (loop) {
+    out.push(0x21, 0xff, 0x0b);
+    pushStr("NETSCAPE2.0");
+    out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+  }
+
+  for (const frame of frames) {
+    out.push(0x21, 0xf9, 0x04, 0x04);
+    push16(delayCs);
+    out.push(0x00, 0x00);
+    out.push(0x2c);
+    push16(0); push16(0); push16(width); push16(height);
+    out.push(0x00);
+    // Uncompressed LZW stream (clear code 256 + 126 pixel runs)
+    const minCodeSize = 8;
+    out.push(minCodeSize);
+    const d = frame.data;
+    const total = width * height;
+    const block: number[] = [];
+    let bitBuf = 0, bitCnt = 0;
+    const writeCode = (code: number) => {
+      bitBuf |= code << bitCnt;
+      bitCnt += 9;
+      while (bitCnt >= 8) {
+        block.push(bitBuf & 0xff);
+        if (block.length === 255) { out.push(255, ...block); block.length = 0; }
+        bitBuf >>= 8; bitCnt -= 8;
+      }
+    };
+    writeCode(256);
+    for (let i = 0; i < total; i++) {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      const idx = Math.round((r / 255) * 5) * 36 + Math.round((g / 255) * 5) * 6 + Math.round((b / 255) * 5);
+      writeCode(idx);
+      if ((i + 1) % 120 === 0) writeCode(256);
+    }
+    writeCode(257);
+    if (bitCnt > 0) block.push(bitBuf & 0xff);
+    if (block.length > 0) out.push(block.length, ...block);
+    out.push(0x00);
+  }
+  out.push(0x3b);
+  return new Uint8Array(out);
+}
+
+function GifMakerStudioPro({ onStatus }: ToolProps) {
+  const [frames, setFrames] = useState<{ id: number; name: string; url: string; img: HTMLImageElement }[]>([]);
+  const [delayMs, setDelayMs] = useState(500);
+  const [loop, setLoop] = useState(true);
+  const [width, setWidth] = useState(488);
+  const [fitMode, setFitMode] = useState<"fit" | "fill">("fit");
+  const [previewIdx, setPreviewIdx] = useState(0);
+
+  const addFile = (f: File) => {
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => setFrames((p) => [...p, { id: Date.now() + Math.random(), name: f.name, url, img: im }]);
+    im.src = url;
+  };
+  usePasteImage(addFile);
+
+  useEffect(() => {
+    if (frames.length <= 1) return;
+    const t = setInterval(() => setPreviewIdx((i) => (i + 1) % frames.length), delayMs);
+    return () => clearInterval(t);
+  }, [frames.length, delayMs]);
+
+  const height = frames[0] ? Math.max(64, Math.round((width * frames[0].img.height) / frames[0].img.width)) : Math.round(width * 0.56);
+
+  const makeGif = () => {
+    if (frames.length === 0) return;
+    const c = document.createElement("canvas");
+    c.width = width; c.height = height;
+    const ctx = c.getContext("2d")!;
+    const imgs: ImageData[] = frames.map((fr) => {
+      ctx.fillStyle = "#111216";
+      ctx.fillRect(0, 0, width, height);
+      const scale = fitMode === "fill" ? Math.max(width / fr.img.width, height / fr.img.height) : Math.min(width / fr.img.width, height / fr.img.height);
+      const dw = fr.img.width * scale, dh = fr.img.height * scale;
+      ctx.drawImage(fr.img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+      return ctx.getImageData(0, 0, width, height);
+    });
+    const bytes = encodeGif89a(imgs, width, height, Math.max(2, Math.round(delayMs / 10)), loop);
+    const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const blob = new Blob([ab], { type: "image/gif" });
+    downloadBlob(blob, "animated.gif");
+    onStatus(`Created animated.gif (${frames.length} frames, ${Math.round(blob.size / 1024)} KB)`);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex items-center justify-between">
+        <label className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <Upload className="w-3.5 h-3.5" /> Add frames (or Ctrl+V)
+          <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) Array.from(e.target.files).forEach(addFile); }} />
+        </label>
+        <button type="button" disabled={frames.length === 0} onClick={makeGif} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold disabled:opacity-40">
+          Make GIF
+        </button>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[480px]">
+        <div className="lg:col-span-8 brutal-card bg-[#1a1b20] flex flex-col items-center justify-center p-6">
+          {frames.length === 0 ? (
+            <div className="text-xs text-white/60">Add or paste (Ctrl+V) image frames to build an animated GIF</div>
+          ) : (
+            <>
+              <img src={frames[previewIdx % frames.length].url} alt="GIF preview" className="max-w-full max-h-[380px] object-contain rounded border border-white/10" />
+              <div className="mt-2 font-mono text-[11px] text-white/60">PREVIEW · Frame {(previewIdx % frames.length) + 1}/{frames.length}</div>
+            </>
+          )}
+        </div>
+        <div className="lg:col-span-4 brutal-card p-4 space-y-4 text-xs">
+          <div className="space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">TIMING</div>
+            <label className="block font-semibold">Frame duration ({delayMs} ms)<input type="range" min={100} max={2000} step={50} value={delayMs} onChange={(e) => setDelayMs(Number(e.target.value))} className="w-full" /></label>
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Loop forever</label>
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">SIZE ({width}px × {height}px)</div>
+            <input type="range" min={64} max={800} step={8} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-full" />
+            <div className="grid grid-cols-2 gap-1">
+              {(["fit", "fill"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setFitMode(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold capitalize ${fitMode === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{m}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {[64, 128, 256].map((p) => (
+                <button key={p} type="button" onClick={() => setWidth(p)} className={`py-1 rounded border border-[var(--border-ink)] font-mono font-bold ${width === p ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{p}</button>
+              ))}
+            </div>
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-1.5">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">FRAMES · {frames.length}</div>
+            {frames.map((fr, i) => (
+              <div key={fr.id} className="flex items-center justify-between gap-2 p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono text-[11px]">
+                <span className="truncate">{i + 1}. {fr.name}</span>
+                <button type="button" onClick={() => setFrames((p) => p.filter((x) => x.id !== fr.id))} className="text-red-500 font-bold px-1">×</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StudioProBatch3Renderer(props: ToolProps) {
   switch (props.slug) {
+    case "gif-maker":
+      return <GifMakerStudioPro {...props} />;
     case "image-to-ascii":
       return <AsciiArtStudioPro {...props} />;
     case "sprite-sheet-generator":

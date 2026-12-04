@@ -701,12 +701,15 @@ function ImagesToPdfStudioPro({ onStatus, initialFile }: ToolProps) {
 // ============================================================================
 // 6. BATCH IMAGE PROCESSOR PRO
 // ============================================================================
-function BatchImagesStudioPro({ onStatus }: ToolProps) {
+function BatchImagesStudioPro({ slug, onStatus }: ToolProps) {
+  const defaultFmt: "image/png" | "image/jpeg" | "image/webp" =
+    slug.endsWith("-to-jpg") ? "image/jpeg" : slug.endsWith("-to-webp") ? "image/webp" : slug.endsWith("-to-png") ? "image/png" : "image/webp";
   const [files, setFiles] = useState<File[]>([]);
-  const [fmt, setFmt] = useState<"image/png" | "image/jpeg" | "image/webp">("image/webp");
+  const [fmt, setFmt] = useState<"image/png" | "image/jpeg" | "image/webp">(defaultFmt);
   const [quality, setQuality] = useState(85);
-  const [maxSide, setMaxSide] = useState(1920);
-  const [suffix, setSuffix] = useState("-resized");
+  const [maxSide, setMaxSide] = useState(0);
+  const [bgHex, setBgHex] = useState("#FFFFFF");
+  const [suffix, setSuffix] = useState("");
 
   usePasteImage((f) => setFiles((p) => [...p, f]));
 
@@ -723,25 +726,35 @@ function BatchImagesStudioPro({ onStatus }: ToolProps) {
       }
       const c = document.createElement("canvas");
       c.width = w; c.height = h;
-      c.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+      const ctx = c.getContext("2d")!;
+      if (fmt === "image/jpeg") {
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.drawImage(bmp, 0, 0, w, h);
       bmp.close();
       const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), fmt, quality / 100));
       zip.file(`${f.name.replace(/\.[^.]+$/, "")}${suffix}.${ext}`, blob);
     }
     const z = await zip.generateAsync({ type: "blob" });
-    downloadBlob(z, "batch-images.zip");
-    onStatus(`Processed ${files.length} image(s) -> batch-images.zip`);
+    downloadBlob(z, "converted-images.zip");
+    onStatus(`Converted ${files.length} image(s) -> converted-images.zip`);
   };
 
   return (
     <div className="space-y-3">
+      {slug.startsWith("avif-") && (
+        <div className="px-4 py-2 rounded-xl border border-indigo-500/40 bg-indigo-500/15 text-xs font-semibold text-indigo-300">
+          AVIF decoding needs Chrome, Edge, Firefox or Safari 16+.
+        </div>
+      )}
       <div className="brutal-card px-4 py-2.5 flex items-center justify-between">
         <label className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
-          <Plus className="w-3.5 h-3.5" /> Add images (or Ctrl+V)
+          <Plus className="w-3.5 h-3.5" /> Add (or Ctrl+V)
           <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) setFiles((p) => [...p, ...Array.from(e.target.files!)]); }} />
         </label>
         <button type="button" disabled={files.length === 0} onClick={processAll} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold disabled:opacity-40">
-          Process {files.length} image{files.length === 1 ? "" : "s"}
+          Convert {files.length} image{files.length === 1 ? "" : "s"}
         </button>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
@@ -765,8 +778,13 @@ function BatchImagesStudioPro({ onStatus }: ToolProps) {
             ))}
           </div>
           <label className="block font-semibold">Quality ({quality}%)<input type="range" min={20} max={100} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>
-          <label className="block font-semibold">Longest side (px)<input type="number" value={maxSide} onChange={(e) => setMaxSide(Number(e.target.value))} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
-          <label className="block font-semibold">Filename suffix<input value={suffix} onChange={(e) => setSuffix(e.target.value)} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
+          {fmt === "image/jpeg" && (
+            <label className="flex items-center gap-2 font-mono">
+              <input type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} /> Transparent BG ({bgHex})
+            </label>
+          )}
+          <label className="block font-semibold">Resize max side (0 = keep)<input type="number" value={maxSide} onChange={(e) => setMaxSide(Number(e.target.value))} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
+          <label className="block font-semibold">Suffix<input value={suffix} placeholder="-resized" onChange={(e) => setSuffix(e.target.value)} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
         </div>
       </div>
     </div>

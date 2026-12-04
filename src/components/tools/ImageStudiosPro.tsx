@@ -429,14 +429,24 @@ const GRADIENT_PRESETS: [string, string][] = [
   ["#EC4899", "#8B5CF6"],
 ];
 
-function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
+function ScreenshotStudioPro({ slug, onStatus, initialFile }: ToolProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [bgMode, setBgMode] = useState<"gradient" | "solid" | "blur" | "none">("gradient");
   const [colorA, setColorA] = useState("#7C3AED");
   const [colorB, setColorB] = useState("#06B6D4");
   const [angle, setAngle] = useState(135);
-  const [frameType, setFrameType] = useState<"none" | "macos" | "windows" | "browser">("macos");
+  const initialFrame =
+    slug === "laptop-mockup"
+      ? "laptop"
+      : slug === "phone-mockup"
+      ? "phone"
+      : slug === "windows-window-frame"
+      ? "windows"
+      : slug === "browser-frame"
+      ? "browser"
+      : "macos";
+  const [frameType, setFrameType] = useState<"none" | "macos" | "windows" | "browser" | "laptop" | "phone">(initialFrame);
   const [frameTheme, setFrameTheme] = useState<"dark" | "light">("dark");
   const [cornerRadius, setCornerRadius] = useState(14);
   const [paddingPct, setPaddingPct] = useState(9);
@@ -467,10 +477,13 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
     const baseW = Math.min(1400, img.width);
     const baseH = Math.round((baseW * img.height) / img.width);
     const pad = Math.round((baseW * paddingPct) / 100);
-    const barH = frameType === "none" ? 0 : 38;
+    const isDevice = frameType === "laptop" || frameType === "phone";
+    const bezel = frameType === "laptop" ? 22 : frameType === "phone" ? 24 : 0;
+    const barH = frameType === "none" || isDevice ? 0 : 38;
+    const laptopBase = frameType === "laptop" ? 26 : 0;
 
-    let cw = baseW + pad * 2;
-    let ch = baseH + pad * 2 + barH;
+    let cw = baseW + pad * 2 + bezel * 2;
+    let ch = baseH + pad * 2 + barH + bezel * 2 + laptopBase;
     if (aspect !== "auto") {
       const [aw, ah] = aspect.split(":").map(Number);
       const targetRatio = aw / ah;
@@ -503,8 +516,8 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
       ctx.filter = "none";
     }
 
-    const fx = Math.round((cw - baseW) / 2);
-    const fy = Math.round((ch - (baseH + barH)) / 2);
+    const fx = Math.round((cw - (baseW + bezel * 2)) / 2);
+    const fy = Math.round((ch - (baseH + barH + bezel * 2 + laptopBase)) / 2);
 
     ctx.save();
     if (shadowPct > 0) {
@@ -512,18 +525,28 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
       ctx.shadowBlur = Math.round(shadowPct * 0.9);
       ctx.shadowOffsetY = Math.round(shadowPct * 0.35);
     }
-    ctx.fillStyle = frameTheme === "dark" ? "#1e1f24" : "#f4f4f5";
+    ctx.fillStyle = isDevice ? "#111216" : frameTheme === "dark" ? "#1e1f24" : "#f4f4f5";
     ctx.beginPath();
-    ctx.roundRect(fx, fy, baseW, baseH + barH, cornerRadius);
+    ctx.roundRect(fx, fy, baseW + bezel * 2, baseH + barH + bezel * 2, frameType === "phone" ? 36 : cornerRadius);
     ctx.fill();
     ctx.restore();
 
+    if (frameType === "laptop") {
+      const lipW = Math.round((baseW + bezel * 2) * 1.14);
+      const lipX = Math.round((cw - lipW) / 2);
+      const lipY = fy + baseH + bezel * 2 - 4;
+      ctx.fillStyle = frameTheme === "dark" ? "#3f3f46" : "#d4d4d8";
+      ctx.beginPath();
+      ctx.roundRect(lipX, lipY, lipW, 20, [4, 4, 14, 14]);
+      ctx.fill();
+    }
+
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(fx, fy, baseW, baseH + barH, cornerRadius);
+    ctx.roundRect(fx + bezel, fy + bezel, baseW, baseH + barH, frameType === "phone" ? 24 : isDevice ? 8 : cornerRadius);
     ctx.clip();
 
-    if (frameType !== "none") {
+    if (frameType !== "none" && !isDevice) {
       ctx.fillStyle = frameTheme === "dark" ? "#1e1f24" : "#e4e4e7";
       ctx.fillRect(fx, fy, baseW, barH);
       if (frameType === "macos" || frameType === "browser") {
@@ -547,12 +570,24 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
       }
     }
 
-    ctx.drawImage(img, fx, fy + barH, baseW, baseH);
+    ctx.drawImage(img, fx + bezel, fy + bezel + barH, baseW, baseH);
     for (const r of redactBoxes) {
       ctx.fillStyle = "#111111";
-      ctx.fillRect(fx + (r.x / 100) * baseW, fy + barH + (r.y / 100) * baseH, (r.w / 100) * baseW, (r.h / 100) * baseH);
+      ctx.fillRect(fx + bezel + (r.x / 100) * baseW, fy + bezel + barH + (r.y / 100) * baseH, (r.w / 100) * baseW, (r.h / 100) * baseH);
     }
     ctx.restore();
+    if (frameType === "phone") {
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath();
+      ctx.roundRect(Math.round(cw / 2 - 58), fy + bezel + 10, 116, 22, 11);
+      ctx.fill();
+    }
+    if (frameType === "laptop") {
+      ctx.fillStyle = "#3f3f46";
+      ctx.beginPath();
+      ctx.arc(cw / 2, fy + bezel / 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }, [img, bgMode, colorA, colorB, angle, frameType, frameTheme, cornerRadius, paddingPct, shadowPct, aspect, redactBoxes]);
 
   return (
@@ -626,8 +661,8 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
 
           <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2.5">
             <div className="mono-label font-bold text-[var(--ink-muted)]">FRAME</div>
-            <div className="grid grid-cols-4 gap-1">
-              {(["none", "macos", "windows", "browser"] as const).map((f) => (
+            <div className="grid grid-cols-3 gap-1">
+              {(["none", "macos", "windows", "browser", "laptop", "phone"] as const).map((f) => (
                 <button key={f} type="button" onClick={() => setFrameType(f)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold capitalize ${frameType === f ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{f === "macos" ? "macOS" : f}</button>
               ))}
             </div>
@@ -1091,6 +1126,11 @@ export function ImageStudiosProRenderer(props: ToolProps) {
     case "photo-editor":
       return <PhotoEditorStudio {...props} />;
     case "screenshot-studio":
+    case "laptop-mockup":
+    case "phone-mockup":
+    case "windows-window-frame":
+    case "macos-window-frame":
+    case "browser-frame":
       return <ScreenshotStudioPro {...props} />;
     case "image-compress":
       return <ImageCompressStudio {...props} />;
