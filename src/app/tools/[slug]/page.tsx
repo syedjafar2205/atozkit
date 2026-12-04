@@ -14,6 +14,7 @@ import { TextSecurityUtilityRenderer } from "@/components/tools/TextSecurityUtil
 import { ImageDesignRenderer } from "@/components/tools/ImageDesignTools";
 import { PdfFileMediaBusinessSocialRenderer } from "@/components/tools/PdfFileMediaBusinessSocialTools";
 import { ExtraToolRenderer } from "@/components/tools/ExtraTools";
+import { FilesParityRenderer } from "@/components/tools/FilesParityTools";
 
 export default function ToolPage() {
   const params = useParams<{ slug: string }>();
@@ -138,7 +139,8 @@ export default function ToolPage() {
           TextSecurityUtilityRenderer(rendererProps) ||
           ImageDesignRenderer(rendererProps) ||
           PdfFileMediaBusinessSocialRenderer(rendererProps) ||
-          ExtraToolRenderer(rendererProps) || (
+          ExtraToolRenderer(rendererProps) ||
+          FilesParityRenderer(rendererProps) || (
             <div className="brutal-card p-8 text-center text-sm text-[var(--ink-muted)]">
               Tool workspace unavailable.
             </div>
