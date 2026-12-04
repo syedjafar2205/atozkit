@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { Trash2, Plus, RotateCcw, Printer, Download } from "lucide-react";
+import { Trash2, Plus, RotateCcw, Printer, Download, Copy } from "lucide-react";
 import { ToolProps } from "./DataTools";
 import { FilePickerButton } from "@/components/FilePickerButton";
 import { downloadBlob, downloadText } from "@/lib/fileUtils";
@@ -489,83 +489,111 @@ function BusinessDocTool({ slug, onStatus }: ToolProps) {
   );
 }
 
-// Business & Marketing Calculators
+// Business & Marketing Calculators (2-Column Bento Workspace)
+const CALC_DEFAULTS: Record<string, [number, number, number]> = {
+  "mortgage-calculator": [350000, 6.5, 30],
+  "freelance-rate-calculator": [60000, 25, 6],
+  "salary-calculator": [45, 40, 52],
+  "roi-calculator": [10000, 14500, 0],
+  "roas-calculator": [2500, 11250, 0],
+  "simple-interest": [5000, 5, 3],
+  "vat-calculator": [1000, 18, 0],
+  "break-even-calculator": [15000, 50, 20],
+  "revenue-calculator": [120, 49, 0],
+  "commission-calculator": [25000, 10, 0],
+  "conversion-rate": [12000, 420, 0],
+  "ctr-calculator": [50000, 1350, 0],
+  "cpm-calculator": [800, 120000, 0],
+  "cpc-calculator": [1200, 950, 0],
+  "markup-calculator": [80, 40, 0],
+};
+
 function BusinessCalcTool({ slug, onStatus }: ToolProps) {
-  const [a, setA] = useState(100);
-  const [b, setB] = useState(25);
-  const [c, setC] = useState(12);
+  const defs = CALC_DEFAULTS[slug] ?? [100, 25, 12];
+  const [a, setA] = useState(defs[0]);
+  const [b, setB] = useState(defs[1]);
+  const [c, setC] = useState(defs[2]);
+
+  useEffect(() => {
+    const d = CALC_DEFAULTS[slug] ?? [100, 25, 12];
+    setA(d[0]);
+    setB(d[1]);
+    setC(d[2]);
+  }, [slug]);
 
   const output = useMemo(() => {
     switch (slug) {
       case "markup-calculator": {
         const price = a * (1 + b / 100);
-        return { lA: "Cost ($)", lB: "Markup (%)", cards: [["Selling Price", `$${price.toFixed(2)}`], ["Profit", `$${(price - a).toFixed(2)}`]] };
+        return { lA: "Cost ($)", lB: "Markup (%)", formula: "Price = Cost × (1 + Markup%)", cards: [["Selling Price", `$${price.toFixed(2)}`], ["Profit", `$${(price - a).toFixed(2)}`], ["Gross Margin", `${price > 0 ? (((price - a) / price) * 100).toFixed(1) : 0}%`]] };
       }
       case "break-even-calculator": {
         const denom = Math.max(0.01, b - c);
         const units = Math.ceil(a / denom);
-        return { lA: "Fixed Costs ($)", lB: "Unit Price ($)", lC: "Variable Cost ($)", cards: [["Break-even Units", `${units}`], ["Break-even Revenue", `$${(units * b).toFixed(2)}`]] };
+        return { lA: "Fixed Costs ($)", lB: "Unit Price ($)", lC: "Variable Cost ($)", formula: "Units = Fixed Costs ÷ (Price − Variable Cost)", cards: [["Break-even Units", `${units.toLocaleString()}`], ["Break-even Revenue", `$${(units * b).toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Contribution / Unit", `$${denom.toFixed(2)}`]] };
       }
       case "revenue-calculator": {
         const mrr = a * b;
-        return { lA: "Customers / Units", lB: "Avg Price ($/mo)", cards: [["Monthly (MRR)", `$${mrr.toFixed(2)}`], ["Annual (ARR)", `$${(mrr * 12).toFixed(2)}`]] };
+        return { lA: "Customers / Units", lB: "Avg Price ($/mo)", formula: "ARR = MRR × 12", cards: [["Monthly (MRR)", `$${mrr.toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Annual (ARR)", `$${(mrr * 12).toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "commission-calculator": {
         const comm = a * (b / 100);
-        return { lA: "Total Sales ($)", lB: "Commission (%)", cards: [["Commission Payout", `$${comm.toFixed(2)}`], ["Net Revenue", `$${(a - comm).toFixed(2)}`]] };
+        return { lA: "Total Sales ($)", lB: "Commission (%)", formula: "Payout = Sales × (Rate ÷ 100)", cards: [["Commission Payout", `$${comm.toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Net Revenue", `$${(a - comm).toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "salary-calculator": {
         const weekly = a * b;
-        const annual = weekly * 52;
-        return { lA: "Hourly Rate ($)", lB: "Hours / Week", cards: [["Weekly", `$${weekly.toFixed(2)}`], ["Monthly", `$${(annual / 12).toFixed(2)}`], ["Annual", `$${annual.toFixed(2)}`]] };
+        const annual = weekly * Math.max(1, c);
+        return { lA: "Hourly Rate ($)", lB: "Hours / Week", lC: "Weeks / Year", formula: "Annual = Rate × Hours/wk × Weeks", cards: [["Annual Salary", `$${annual.toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Monthly", `$${(annual / 12).toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Weekly", `$${weekly.toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "roi-calculator": {
         const gain = b - a;
         const roi = a > 0 ? (gain / a) * 100 : 0;
-        return { lA: "Invested ($)", lB: "Returned ($)", cards: [["Net Gain", `$${gain.toFixed(2)}`], ["ROI", `${roi.toFixed(1)}%`]] };
+        return { lA: "Invested ($)", lB: "Returned ($)", formula: "ROI = (Returned − Invested) ÷ Invested × 100", cards: [["ROI", `${roi.toFixed(1)}%`], ["Net Gain", `$${gain.toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "roas-calculator": {
         const roas = a > 0 ? b / a : 0;
-        return { lA: "Ad Spend ($)", lB: "Ad Revenue ($)", cards: [["ROAS", `${roas.toFixed(2)}x`], ["Return %", `${(roas * 100).toFixed(0)}%`]] };
+        return { lA: "Ad Spend ($)", lB: "Ad Revenue ($)", formula: "ROAS = Ad Revenue ÷ Ad Spend", cards: [["ROAS", `${roas.toFixed(2)}×`], ["Return %", `${(roas * 100).toFixed(0)}%`], ["Net Ad Profit", `$${(b - a).toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "conversion-rate": {
         const cvr = a > 0 ? (b / a) * 100 : 0;
-        return { lA: "Total Visitors", lB: "Conversions", cards: [["Conversion Rate", `${cvr.toFixed(2)}%`]] };
+        return { lA: "Total Visitors", lB: "Conversions", formula: "CVR = Conversions ÷ Visitors × 100", cards: [["Conversion Rate", `${cvr.toFixed(2)}%`]] };
       }
       case "ctr-calculator": {
         const ctr = a > 0 ? (b / a) * 100 : 0;
-        return { lA: "Impressions", lB: "Clicks", cards: [["CTR", `${ctr.toFixed(2)}%`]] };
+        return { lA: "Impressions", lB: "Clicks", formula: "CTR = Clicks ÷ Impressions × 100", cards: [["CTR", `${ctr.toFixed(2)}%`]] };
       }
       case "cpm-calculator": {
         const cpm = b > 0 ? (a / b) * 1000 : 0;
-        return { lA: "Ad Spend ($)", lB: "Impressions", cards: [["CPM (per 1k)", `$${cpm.toFixed(2)}`]] };
+        return { lA: "Ad Spend ($)", lB: "Impressions", formula: "CPM = (Spend ÷ Impressions) × 1,000", cards: [["CPM (per 1k)", `$${cpm.toFixed(2)}`]] };
       }
       case "cpc-calculator": {
         const cpc = b > 0 ? a / b : 0;
-        return { lA: "Ad Spend ($)", lB: "Clicks", cards: [["CPC", `$${cpc.toFixed(2)}`]] };
+        return { lA: "Ad Spend ($)", lB: "Clicks", formula: "CPC = Spend ÷ Clicks", cards: [["CPC", `$${cpc.toFixed(2)}`]] };
       }
       case "freelance-rate-calculator": {
-        const hrs = Math.max(1, b * 48);
-        const hourly = a / hrs;
-        return { lA: "Target Annual Income ($)", lB: "Billable Hrs/Week", cards: [["Hourly Rate", `$${hourly.toFixed(2)}/hr`], ["Day Rate (8h)", `$${(hourly * 8).toFixed(2)}/day`]] };
+        const weeks = Math.max(1, 52 - c);
+        const billableHrs = Math.max(1, b * weeks);
+        const hourly = a / billableHrs;
+        return { lA: "Desired Yearly Income ($)", lB: "Billable Hrs / Week", lC: "Weeks Off / Year", formula: `Rate = Income ÷ (${billableHrs.toLocaleString()} billable hrs/yr)`, cards: [["Hourly Rate", `$${hourly.toFixed(2)}/hr`], ["Day Rate (8h)", `$${(hourly * 8).toFixed(2)}`], ["Per Month", `$${(a / 12).toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "simple-interest": {
         const interest = (a * b * c) / 100;
-        return { lA: "Principal ($)", lB: "Annual Rate (%)", lC: "Years", cards: [["Interest", `$${interest.toFixed(2)}`], ["Total Amount", `$${(a + interest).toFixed(2)}`]] };
+        return { lA: "Principal ($)", lB: "Annual Rate (%)", lC: "Years", formula: "Interest = (P × R × T) ÷ 100", cards: [["Total Amount", `$${(a + interest).toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Interest Earned", `$${interest.toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "vat-calculator": {
         const tax = a * (b / 100);
         const netFromGross = a / (1 + b / 100);
-        return { lA: "Amount ($)", lB: "Tax Rate (%)", cards: [["Add Tax → Gross", `$${(a + tax).toFixed(2)}`], ["Extract Tax → Net", `$${netFromGross.toFixed(2)}`]] };
+        return { lA: "Amount ($)", lB: "Tax Rate (%)", formula: "Gross = Net × (1 + Tax%)", cards: [["Add Tax → Gross", `$${(a + tax).toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Tax Amount", `$${tax.toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Extract Tax → Net", `$${netFromGross.toLocaleString(undefined, { maximumFractionDigits: 2 })}`]] };
       }
       case "mortgage-calculator": {
         const r = b / 100 / 12;
         const n = Math.max(1, c * 12);
         const emi = r > 0 ? (a * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : a / n;
-        return { lA: "Loan Amount ($)", lB: "Annual Rate (%)", lC: "Years", cards: [["Monthly EMI", `$${emi.toFixed(2)}`], ["Total Interest", `$${(emi * n - a).toFixed(2)}`]] };
+        const totalPay = emi * n;
+        return { lA: "Loan Amount ($)", lB: "Annual Rate (%)", lC: "Term (Years)", formula: "EMI = P·r·(1+r)^n ÷ ((1+r)^n − 1)", cards: [["Monthly EMI", `$${emi.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`], ["Total Interest", `$${(totalPay - a).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`], ["Total Payment", `$${totalPay.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`]] };
       }
       default:
-        return { lA: "A", lB: "B", cards: [] };
+        return { lA: "A", lB: "B", formula: "", cards: [] };
     }
   }, [slug, a, b, c]);
 
@@ -574,17 +602,35 @@ function BusinessCalcTool({ slug, onStatus }: ToolProps) {
   }, [output, onStatus]);
 
   return (
-    <div className="space-y-4">
-      <div className="brutal-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
-        <label>{output.lA}<input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
-        <label>{output.lB}<input type="number" value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
-        {output.lC && <label>{output.lC}<input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="lg:col-span-5 brutal-card p-5 space-y-4 text-xs font-bold">
+        <label className="block">{output.lA}<input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1.5 w-full p-2.5 bg-[var(--paper)] border-[1.5px] border-[var(--border-ink)] rounded-lg font-mono text-sm" /></label>
+        <label className="block">{output.lB}<input type="number" step="0.1" value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1.5 w-full p-2.5 bg-[var(--paper)] border-[1.5px] border-[var(--border-ink)] rounded-lg font-mono text-sm" /></label>
+        {output.lC && <label className="block">{output.lC}<input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1.5 w-full p-2.5 bg-[var(--paper)] border-[1.5px] border-[var(--border-ink)] rounded-lg font-mono text-sm" /></label>}
+        {output.formula && (
+          <div className="pt-2 border-t border-[var(--border-ink)]/30 font-mono text-[11px] font-normal text-[var(--ink-muted)]">
+            {output.formula}
+          </div>
+        )}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {output.cards.map(([k, v]) => (
-          <div key={k} className="brutal-card p-4">
-            <div className="mono-label text-[var(--ink-muted)]">{k}</div>
-            <div className="font-mono font-black text-2xl text-[var(--ink)] mt-1">{v}</div>
+      <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {output.cards.map(([k, v], idx) => (
+          <div
+            key={k}
+            className={`brutal-card p-5 flex items-start justify-between gap-3 ${idx === 0 ? "sm:col-span-2 bg-[var(--accent-yellow)]/20 border-[var(--border-strong)]" : ""}`}
+          >
+            <div>
+              <div className="mono-label text-[var(--ink-muted)] uppercase">{k}</div>
+              <div className={`font-mono font-black ${idx === 0 ? "text-3xl sm:text-4xl" : "text-2xl"} text-[var(--ink)] mt-1`}>{v}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { navigator.clipboard.writeText(v); onStatus(`Copied ${k}: ${v}`); }}
+              className="p-2 rounded-lg border border-[var(--border-ink)] bg-[var(--paper)] hover:bg-[var(--paper-3)]"
+              aria-label={`Copy ${k}`}
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
           </div>
         ))}
       </div>
