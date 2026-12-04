@@ -9,6 +9,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ToolCard } from "@/components/ToolCard";
 import { DataToolRenderer } from "@/components/tools/DataTools";
+import { ImageStudiosProRenderer } from "@/components/tools/ImageStudiosPro";
 import { DeveloperToolRenderer } from "@/components/tools/DeveloperTools";
 import { TextSecurityUtilityRenderer } from "@/components/tools/TextSecurityUtilityTools";
 import { ImageDesignRenderer } from "@/components/tools/ImageDesignTools";
@@ -145,7 +146,8 @@ export default function ToolPage() {
 
       {/* Live Tool Workspace */}
       <div>
-        {DataToolRenderer(rendererProps) ||
+        {ImageStudiosProRenderer(rendererProps) ||
+          DataToolRenderer(rendererProps) ||
           DeveloperToolRenderer(rendererProps) ||
           TextSecurityUtilityRenderer(rendererProps) ||
           ImageDesignRenderer(rendererProps) ||
