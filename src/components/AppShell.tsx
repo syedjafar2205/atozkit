@@ -58,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const t = UI_STRINGS[lang];
 
   const [toolsExpanded, setToolsExpanded] = useState(true);
+  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -274,33 +275,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {toolsExpanded && (
               <div className="mt-1 space-y-0.5">
                 {CATEGORIES.map((cat) => {
-                  const count = getToolsForCategory(cat.id).length;
+                  const catTools = getToolsForCategory(cat.id);
+                  const count = catTools.length;
                   const active = pathname === `/category/${cat.id}`;
+                  const isOpen = !!expandedCats[cat.id];
+                  const previewTools = catTools.slice(0, 4);
                   return (
-                    <Link
-                      key={cat.id}
-                      href={`/category/${cat.id}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border transition-colors ${
-                        active
-                          ? "bg-[var(--paper-3)] border-[var(--border-strong)] font-bold"
-                          : "border-transparent hover:bg-[var(--paper-3)]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
-                        >
-                          <CategoryIcon category={cat.id} className="w-3 h-3" />
+                    <div key={cat.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedCats((prev) => ({
+                            ...prev,
+                            [cat.id]: !prev[cat.id],
+                          }))
+                        }
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border transition-colors ${
+                          active || isOpen
+                            ? "bg-[var(--paper-3)] border-[var(--border-strong)] font-bold"
+                            : "border-transparent hover:bg-[var(--paper-3)]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
+                          >
+                            <CategoryIcon category={cat.id} className="w-3 h-3" />
+                          </span>
+                          <span className="truncate">{cat.name}</span>
                         </span>
-                        <span className="truncate">{cat.name}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5 mono-label text-[10px] text-[var(--ink-muted)] shrink-0">
-                        <span>{count}</span>
-                        <ChevronRight className="w-3 h-3 opacity-60" />
-                      </span>
-                    </Link>
+                        <span className="flex items-center gap-1.5 mono-label text-[10px] text-[var(--ink-muted)] shrink-0">
+                          <span>{count}</span>
+                          {isOpen ? (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                          )}
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div className="ml-4 pl-3 mt-1 mb-2 border-l border-[var(--border-ink)] space-y-0.5">
+                          {previewTools.map((tool) => (
+                            <Link
+                              key={tool.slug}
+                              href={`/tools/${tool.slug}`}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className={`block px-2 py-1 rounded text-xs truncate transition-colors ${
+                                pathname === `/tools/${tool.slug}`
+                                  ? "text-[var(--accent-yellow)] font-bold"
+                                  : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--paper-3)]"
+                              }`}
+                            >
+                              {tool.name}
+                            </Link>
+                          ))}
+                          <Link
+                            href={`/category/${cat.id}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="block px-2 py-1 rounded mono-label text-[10px] font-bold text-[var(--accent-yellow)] hover:underline"
+                          >
+                            ALL {count} →
+                          </Link>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
