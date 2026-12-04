@@ -11,6 +11,7 @@ import { ToolCard } from "@/components/ToolCard";
 import { DataToolRenderer } from "@/components/tools/DataTools";
 import { ImageStudiosProRenderer } from "@/components/tools/ImageStudiosPro";
 import { StudioProBatch2Renderer } from "@/components/tools/StudioProBatch2";
+import { StudioProBatch3Renderer } from "@/components/tools/StudioProBatch3";
 import { DeveloperToolRenderer } from "@/components/tools/DeveloperTools";
 import { TextSecurityUtilityRenderer } from "@/components/tools/TextSecurityUtilityTools";
 import { ImageDesignRenderer } from "@/components/tools/ImageDesignTools";
@@ -149,6 +150,7 @@ export default function ToolPage() {
       <div>
         {ImageStudiosProRenderer(rendererProps) ||
           StudioProBatch2Renderer(rendererProps) ||
+          StudioProBatch3Renderer(rendererProps) ||
           DataToolRenderer(rendererProps) ||
           DeveloperToolRenderer(rendererProps) ||
           TextSecurityUtilityRenderer(rendererProps) ||

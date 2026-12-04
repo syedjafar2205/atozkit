@@ -890,6 +890,7 @@ export function StudioProBatch2Renderer(props: ToolProps) {
     case "placeholder-image":
       return <PlaceholderImageStudioPro {...props} />;
     case "add-caption":
+    case "add-text-to-image":
     case "meme-generator":
       return <CaptionMemeStudioPro {...props} />;
     case "screen-recorder":
@@ -900,6 +901,19 @@ export function StudioProBatch2Renderer(props: ToolProps) {
     case "images-to-pdf":
       return <ImagesToPdfStudioPro {...props} />;
     case "batch-images":
+    case "batch-convert":
+    case "batch-resize":
+    case "batch-compress":
+    case "bmp-to-png":
+    case "gif-to-png":
+    case "jpg-to-png":
+    case "png-to-jpg":
+    case "jpg-to-webp":
+    case "png-to-webp":
+    case "webp-to-jpg":
+    case "webp-to-png":
+    case "avif-to-jpg":
+    case "avif-to-png":
       return <BatchImagesStudioPro {...props} />;
     case "image-to-base64":
       return <ImageBase64StudioPro {...props} />;
