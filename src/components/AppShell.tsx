@@ -170,15 +170,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-2.5 font-extrabold tracking-tight text-base"
+          className="flex items-center gap-2.5 font-black tracking-tight text-base uppercase"
         >
           <BrandLogo className="w-7 h-7 shrink-0" />
-          {!sidebarCollapsed && <span>AtoZ Kit</span>}
+          {!sidebarCollapsed && <span>ATOZ KIT</span>}
         </Link>
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden md:inline-flex p-1.5 hover:bg-[var(--paper-3)] border border-transparent hover:border-[var(--border-ink)]"
+          className="hidden md:inline-flex p-1.5 rounded-md hover:bg-[var(--paper-3)] border-[1.5px] border-[var(--border-ink)]"
         >
           {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
