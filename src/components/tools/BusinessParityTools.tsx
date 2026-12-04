@@ -246,6 +246,87 @@ function BusinessDocTool({ slug, onStatus }: ToolProps) {
     onStatus(`Downloaded ${slug}-${docNo}.pdf`);
   };
 
+  const printSheetOnly = () => {
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const rowsHtml = items
+      .map(
+        (it) => `<tr>
+          <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;">${esc(it.desc)}</td>
+          <td style="padding:8px 8px;border-bottom:1px solid #e4e4e7;text-align:right;font-family:monospace;">${it.qty}</td>
+          ${
+            !isPacking
+              ? `<td style="padding:8px 8px;border-bottom:1px solid #e4e4e7;text-align:right;font-family:monospace;">${esc(sym)}${it.price.toFixed(2)}</td>
+                 <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;text-align:right;font-family:monospace;font-weight:700;">${esc(sym)}${(it.qty * it.price).toFixed(2)}</td>`
+              : ""
+          }
+        </tr>`
+      )
+      .join("");
+
+    const html = `<!doctype html><html><head><title>${esc(cfg.title)} ${esc(docNo)}</title>
+      <style>
+        @page { size: ${paperSize === "A4" ? "A4" : "letter"}; margin: 14mm; }
+        body { font-family: system-ui, -apple-system, sans-serif; color: #111111; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      </style></head><body>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px;">
+        <div style="font-size:28px;font-weight:900;letter-spacing:-0.02em;">${esc(cfg.title)}</div>
+        <div style="text-align:right;font-size:11px;line-height:1.45;">
+          <div style="font-weight:700;">${esc(fromName)}</div>
+          <div style="color:#52525b;white-space:pre-line;">${esc(fromAddr)}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;font-size:11px;">
+        <div>
+          <div style="font-family:monospace;font-size:10px;color:#71717a;text-transform:uppercase;">${esc(cfg.toHeading)}</div>
+          <div style="font-weight:700;margin-top:2px;">${esc(toName)}</div>
+          <div style="color:#52525b;white-space:pre-line;">${esc(toAddr)}</div>
+        </div>
+        <div style="text-align:right;font-family:monospace;font-size:10px;line-height:1.6;">
+          <div><span style="color:#71717a;">${esc(cfg.noLabel.toUpperCase())}</span> <strong>${esc(docNo)}</strong></div>
+          <div><span style="color:#71717a;">DATE</span> ${esc(dateStr)}</div>
+          ${cfg.secondDateLabel ? `<div><span style="color:#71717a;">${esc(cfg.secondDateLabel.toUpperCase())}</span> ${esc(secondDate)}</div>` : ""}
+          ${cfg.hasPaymentMethod ? `<div><span style="color:#71717a;">PAID BY</span> ${esc(paymentMethod)}</div>` : ""}
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:18px;">
+        <thead>
+          <tr style="background:#111111;color:#ffffff;font-family:monospace;font-size:10px;text-transform:uppercase;">
+            <th style="text-align:left;padding:7px 10px;">Description</th>
+            <th style="text-align:right;padding:7px 8px;">${esc(qtyColLabel)}</th>
+            ${!isPacking ? `<th style="text-align:right;padding:7px 8px;">Price</th><th style="text-align:right;padding:7px 10px;">Amount</th>` : ""}
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      ${
+        !isPacking
+          ? `<div style="margin-left:auto;width:220px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;color:#52525b;margin-bottom:4px;"><span>Subtotal</span><span style="font-family:monospace;">${esc(sym)}${subtotal.toFixed(2)}</span></div>
+              <div style="display:flex;justify-content:space-between;color:#52525b;margin-bottom:8px;"><span>Tax (${taxRate}%)</span><span style="font-family:monospace;">${esc(sym)}${taxAmt.toFixed(2)}</span></div>
+              <div style="display:flex;justify-content:space-between;background:#f5df78;border:1.5px solid #111;padding:7px 10px;font-weight:900;font-size:14px;"><span>${esc(cfg.totalLabel)}</span><span style="font-family:monospace;">${esc(sym)}${total.toFixed(2)}</span></div>
+            </div>`
+          : ""
+      }
+      ${notes ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #e4e4e7;font-size:11px;"><div style="font-family:monospace;font-size:9px;color:#71717a;text-transform:uppercase;">NOTES</div><div style="color:#3f3f46;margin-top:3px;">${esc(notes)}</div></div>` : ""}
+      </body></html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+    const win = iframe.contentWindow;
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      win.print();
+    }
+    setTimeout(() => iframe.remove(), 1500);
+  };
+
   return (
     <div className="space-y-4">
       {/* Studio Action Bar */}
@@ -253,7 +334,7 @@ function BusinessDocTool({ slug, onStatus }: ToolProps) {
         <button onClick={resetDoc} className="px-3 py-1.5 bg-[var(--paper-2)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5">
           <RotateCcw className="w-3.5 h-3.5" /> New
         </button>
-        <button onClick={() => window.print()} className="px-3 py-1.5 bg-[var(--paper-2)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5">
+        <button onClick={printSheetOnly} className="px-3 py-1.5 bg-[var(--paper-2)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5">
           <Printer className="w-3.5 h-3.5" /> Print
         </button>
         <button onClick={exportPdf} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5">
