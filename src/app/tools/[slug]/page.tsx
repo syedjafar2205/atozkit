@@ -183,56 +183,59 @@ export default function ToolPage() {
         </span>
       </div>
 
-      {/* Below-the-fold Guide & FAQ */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
-        <div className="lg:col-span-7 brutal-card p-6 space-y-4">
-          <h2 className="font-black text-lg uppercase">How to use {tool.name}</h2>
-          <ol className="space-y-3">
-            {tool.howTo.map((step, i) => (
-              <li key={i} className="flex items-start gap-3 text-sm">
-                <span className="mono-label px-2 py-0.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-black border border-[var(--border-ink)]">
-                  0{i + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-
-          <div className="pt-3 border-t border-[var(--border-ink)]/50">
-            <div className="mono-label text-[var(--ink-muted)] mb-2">ALSO USEFUL FOR</div>
-            <div className="flex flex-wrap gap-1.5">
-              {tool.keywords.map((kw) => (
-                <span
-                  key={kw}
-                  className="mono-label px-2 py-0.5 bg-[var(--paper)] border border-[var(--border-ink)] text-[10px]"
-                >
-                  {kw}
-                </span>
-              ))}
-            </div>
+      {/* Below-the-fold How-To & FAQ (AtoZ Kit Parity Guide) */}
+      <section className="brutal-card p-6 md:p-8 space-y-6 mt-4">
+        <div className="space-y-2">
+          <div className="mono-label text-[11px] font-bold text-[var(--ink-muted)] tracking-wider">
+            {tool.category.toUpperCase()} TOOLS · FREE · NO UPLOAD · NO SIGN UP
           </div>
+          <h2 className="font-black text-2xl md:text-3xl tracking-tight">
+            How to use {tool.name} for free, with no upload
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)] max-w-3xl">
+            {tool.description} AtoZ Kit&apos;s {tool.name} is free and works in your browser: your files are processed on your device and never uploaded.
+          </p>
         </div>
 
-        <div className="lg:col-span-5 brutal-card p-6 space-y-4">
-          <h2 className="font-black text-lg uppercase">FAQ & Trust</h2>
-          <div className="space-y-3 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {tool.howTo.slice(0, 3).map((step, i) => (
+            <div key={i} className="brutal-card-sm p-4 bg-[var(--paper)] space-y-3">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border border-[var(--border-ink)] font-mono text-xs font-black">
+                {i + 1}
+              </span>
+              <p className="text-sm leading-relaxed">{step}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="text-xs text-[var(--ink-muted)]">
+          <span className="font-bold text-[var(--ink)]">Also useful for: </span>
+          {tool.keywords.join(" · ")}
+        </div>
+
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--accent-mint)] font-bold pt-1">
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" /> Free, with no sign-up or watermark
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" /> Files never leave your device
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" /> Works offline after the first visit
+          </span>
+        </div>
+
+        <div className="pt-4 space-y-4">
+          <h3 className="font-black text-lg uppercase tracking-tight">
+            Frequently Asked Questions
+          </h3>
+          <div className="divide-y divide-[var(--border-ink)]/40 border-t border-[var(--border-ink)]/40">
             {tool.faq.map((item, i) => (
-              <div key={i} className="p-3 bg-[var(--paper)] border border-[var(--border-ink)]">
-                <div className="font-bold">{item.q}</div>
-                <div className="text-[var(--ink-muted)] mt-1">{item.a}</div>
+              <div key={i} className="py-4 space-y-1.5">
+                <div className="font-bold text-sm">{item.q}</div>
+                <div className="text-xs md:text-sm text-[var(--ink-muted)] leading-relaxed">{item.a}</div>
               </div>
             ))}
-          </div>
-          <div className="flex flex-wrap gap-3 text-xs text-[var(--accent-mint)] font-bold pt-1">
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Zero uploads
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> No sign-up
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Works offline
-            </span>
           </div>
         </div>
       </section>

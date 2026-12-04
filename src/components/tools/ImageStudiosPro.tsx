@@ -443,7 +443,7 @@ function ScreenshotStudioPro({ slug, onStatus, initialFile }: ToolProps) {
       ? "phone"
       : slug === "windows-window-frame"
       ? "windows"
-      : slug === "browser-frame"
+      : slug === "browser-frame" || slug === "browser-mockup"
       ? "browser"
       : "macos";
   const [frameType, setFrameType] = useState<"none" | "macos" | "windows" | "browser" | "laptop" | "phone">(initialFrame);
@@ -1131,6 +1131,7 @@ export function ImageStudiosProRenderer(props: ToolProps) {
     case "windows-window-frame":
     case "macos-window-frame":
     case "browser-frame":
+    case "browser-mockup":
       return <ScreenshotStudioPro {...props} />;
     case "image-compress":
       return <ImageCompressStudio {...props} />;

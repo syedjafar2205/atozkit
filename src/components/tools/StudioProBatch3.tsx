@@ -593,10 +593,340 @@ function GifMakerStudioPro({ onStatus }: ToolProps) {
   );
 }
 
+// ============================================================================
+// 6. TRANSFORM / CROP / CIRCLE / BORDER / ROUNDED CORNERS STUDIO PRO
+// ============================================================================
+function TransformFrameStudioPro({ slug, onStatus, initialFile }: ToolProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [rot, setRot] = useState(0);
+  const [flipH, setFlipH] = useState(false);
+  const [flipV, setFlipV] = useState(false);
+  const [ratio, setRatio] = useState<string>(slug === "circle-crop" ? "Circle" : slug === "batch-crop" ? "1:1" : "Original");
+  const [keep, setKeep] = useState<"Center" | "Top" | "Bottom">("Center");
+  const [rounded, setRounded] = useState(slug === "rounded-corners" ? 8 : slug === "image-border" ? 3 : 0);
+  const [borderPct, setBorderPct] = useState(slug === "image-border" ? 1.5 : 0);
+  const [borderHex, setBorderHex] = useState("#111111");
+  const [padPct, setPadPct] = useState(slug === "image-border" ? 8 : 0);
+  const [shadowPct, setShadowPct] = useState(slug === "image-border" ? 4 : 0);
+  const [transparentBg, setTransparentBg] = useState(slug !== "image-border");
+  const [bgHex, setBgHex] = useState("#F4F0E8");
+  const [fmt, setFmt] = useState<"image/png" | "image/jpeg" | "image/webp">("image/png");
+
+  const loadFile = (f: File) => {
+    const im = new Image();
+    im.onload = () => { setImg(im); onStatus(`Loaded ${f.name} (${im.width}×${im.height})`); };
+    im.src = URL.createObjectURL(f);
+  };
+  usePasteImage(loadFile);
+  useEffect(() => { if (initialFile) loadFile(initialFile); }, [initialFile]);
+
+  useEffect(() => {
+    if (!img || !canvasRef.current) return;
+    const sw = rot % 180 === 0 ? img.width : img.height;
+    const sh = rot % 180 === 0 ? img.height : img.width;
+    let cw = sw, ch = sh;
+    if (ratio === "Circle" || ratio === "1:1") { const m = Math.min(sw, sh); cw = m; ch = m; }
+    else if (ratio !== "Original") {
+      const [rw, rh] = ratio.split(":").map(Number);
+      const target = rw / rh;
+      if (sw / sh > target) { ch = sh; cw = Math.round(sh * target); }
+      else { cw = sw; ch = Math.round(sw / target); }
+    }
+    const pad = Math.round((Math.max(cw, ch) * padPct) / 100);
+    const brd = Math.round((Math.max(cw, ch) * borderPct) / 100);
+    const outW = cw + pad * 2 + brd * 2;
+    const outH = ch + pad * 2 + brd * 2;
+    const c = canvasRef.current;
+    c.width = outW; c.height = outH;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, outW, outH);
+    if (!transparentBg || fmt === "image/jpeg") {
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, outW, outH);
+    }
+    const rad = ratio === "Circle" ? Math.min(cw, ch) / 2 : (Math.min(cw, ch) * rounded) / 100;
+    const fx = pad + brd, fy = pad + brd;
+
+    if (shadowPct > 0) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = Math.round(shadowPct * 3);
+      ctx.fillStyle = borderHex;
+      ctx.beginPath();
+      ctx.roundRect(fx - brd, fy - brd, cw + brd * 2, ch + brd * 2, rad + brd);
+      ctx.fill();
+      ctx.restore();
+    } else if (brd > 0) {
+      ctx.fillStyle = borderHex;
+      ctx.beginPath();
+      ctx.roundRect(fx - brd, fy - brd, cw + brd * 2, ch + brd * 2, rad + brd);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(fx, fy, cw, ch, rad);
+    ctx.clip();
+    const ox = (sw - cw) / 2;
+    const oy = keep === "Top" ? 0 : keep === "Bottom" ? sh - ch : (sh - ch) / 2;
+    ctx.translate(fx + cw / 2, fy + ch / 2);
+    ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.drawImage(img, -sw / 2 + (sw / 2 - ox - cw / 2), -sh / 2 + (sh / 2 - oy - ch / 2));
+    ctx.restore();
+  }, [img, rot, flipH, flipV, ratio, keep, rounded, borderPct, borderHex, padPct, shadowPct, transparentBg, bgHex, fmt]);
+
+  const ratios = ["Original", "1:1", "4:5", "4:3", "3:2", "16:9", "9:16", "2:3", "21:9", "Circle"];
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => { setRot(0); setFlipH(false); setFlipV(false); setRatio("Original"); setRounded(0); setBorderPct(0); setPadPct(0); setShadowPct(0); }} className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold">Reset</button>
+          <label className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <Upload className="w-3.5 h-3.5" /> Add (or Ctrl+V)
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+          </label>
+        </div>
+        <button type="button" disabled={!img} onClick={() => canvasRef.current?.toBlob((b) => { if (b) { downloadBlob(b, `${slug}.${fmt === "image/jpeg" ? "jpg" : fmt === "image/webp" ? "webp" : "png"}`); onStatus("Exported transformed image"); } }, fmt, 0.92)} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold disabled:opacity-40">
+          Export
+        </button>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[500px]">
+        <div className="lg:col-span-8 brutal-card bg-[#1a1b20] flex items-center justify-center p-6">
+          {!img ? (
+            <label className="flex flex-col items-center justify-center p-10 border-2 border-dashed border-white/25 rounded-2xl cursor-pointer text-white/80">
+              <Upload className="w-8 h-8 mb-3" />
+              <span className="font-bold text-sm">Drop, choose, or paste (Ctrl+V) an image</span>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+            </label>
+          ) : (
+            <canvas ref={canvasRef} className="max-w-full max-h-[440px] object-contain" />
+          )}
+        </div>
+        <div className="lg:col-span-4 brutal-card p-4 space-y-4 text-xs overflow-y-auto max-h-[560px]">
+          <div className="space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">ROTATE &amp; FLIP</div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setRot((r) => (r + 270) % 360)} className="px-2.5 py-1.5 brutal-btn bg-[var(--paper)] font-bold">-90°</button>
+              <button type="button" onClick={() => setRot((r) => (r + 90) % 360)} className="px-2.5 py-1.5 brutal-btn bg-[var(--paper)] font-bold">+90°</button>
+              <button type="button" onClick={() => setFlipV((v) => !v)} className="px-2.5 py-1.5 brutal-btn bg-[var(--paper)] font-bold">Flip V</button>
+              <button type="button" onClick={() => setFlipH((v) => !v)} className="px-2.5 py-1.5 brutal-btn bg-[var(--paper)] font-bold">Flip H</button>
+              <span className="px-2 py-1.5 font-mono text-[var(--ink-muted)]">{rot}°</span>
+            </div>
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">CROP</div>
+            <div className="flex flex-wrap gap-1">
+              {ratios.map((r) => (
+                <button key={r} type="button" onClick={() => setRatio(r)} className={`px-2 py-1 rounded border border-[var(--border-ink)] font-bold ${ratio === r ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{r}</button>
+              ))}
+            </div>
+            <select value={keep} onChange={(e) => setKeep(e.target.value as "Center" | "Top" | "Bottom")} className="w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-semibold">
+              <option value="Center">Keep: Center</option>
+              <option value="Top">Keep: Top</option>
+              <option value="Bottom">Keep: Bottom</option>
+            </select>
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">FRAME</div>
+            {ratio !== "Circle" && (
+              <label className="block font-semibold">Rounded corners ({rounded}%)<input type="range" min={0} max={45} value={rounded} onChange={(e) => setRounded(Number(e.target.value))} className="w-full" /></label>
+            )}
+            <label className="block font-semibold">Border ({borderPct}%)<input type="range" min={0} max={10} step={0.5} value={borderPct} onChange={(e) => setBorderPct(Number(e.target.value))} className="w-full" /></label>
+            {borderPct > 0 && <label className="flex items-center gap-2 font-mono"><input type="color" value={borderHex} onChange={(e) => setBorderHex(e.target.value)} /> Border {borderHex}</label>}
+            <label className="block font-semibold">Padding ({padPct}%)<input type="range" min={0} max={25} value={padPct} onChange={(e) => setPadPct(Number(e.target.value))} className="w-full" /></label>
+            <label className="block font-semibold">Shadow ({shadowPct}%)<input type="range" min={0} max={25} value={shadowPct} onChange={(e) => setShadowPct(Number(e.target.value))} className="w-full" /></label>
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={transparentBg} onChange={(e) => setTransparentBg(e.target.checked)} /> Transparent background</label>
+            {!transparentBg && <label className="flex items-center gap-2 font-mono"><input type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} /> BG {bgHex}</label>}
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">EXPORT</div>
+            <div className="grid grid-cols-3 gap-1">
+              {([["image/png", "PNG"], ["image/jpeg", "JPG"], ["image/webp", "WebP"]] as const).map(([m, l]) => (
+                <button key={m} type="button" onClick={() => setFmt(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${fmt === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. STITCH IMAGES STUDIO PRO (Vertical Stacked & Horizontal Side-by-Side)
+// ============================================================================
+function StitchImagesStudioPro({ slug, onStatus }: ToolProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [items, setItems] = useState<{ id: number; name: string; img: HTMLImageElement }[]>([]);
+  const [layout, setLayout] = useState<"side" | "stacked">(slug === "screenshot-stitch-vertical" ? "stacked" : "side");
+  const [matchSize, setMatchSize] = useState(true);
+  const [align, setAlign] = useState<"start" | "center" | "end">("center");
+  const [gap, setGap] = useState(0);
+  const [transparentBg, setTransparentBg] = useState(false);
+  const [bgHex, setBgHex] = useState("#FFFFFF");
+  const [fmt, setFmt] = useState<"image/png" | "image/jpeg" | "image/webp">("image/png");
+
+  const addFile = (f: File) => {
+    const im = new Image();
+    im.onload = () => setItems((p) => [...p, { id: Date.now() + Math.random(), name: f.name, img: im }]);
+    im.src = URL.createObjectURL(f);
+  };
+  usePasteImage(addFile);
+
+  useEffect(() => {
+    if (items.length === 0 || !canvasRef.current) return;
+    const targetW = Math.max(...items.map((x) => x.img.width));
+    const targetH = Math.max(...items.map((x) => x.img.height));
+    const dims = items.map(({ img }) => {
+      if (!matchSize) return { w: img.width, h: img.height };
+      if (layout === "stacked") return { w: targetW, h: Math.round((img.height * targetW) / img.width) };
+      return { w: Math.round((img.width * targetH) / img.height), h: targetH };
+    });
+    const cw = layout === "stacked" ? Math.max(...dims.map((d) => d.w)) : dims.reduce((a, b) => a + b.w, 0) + gap * Math.max(0, dims.length - 1);
+    const ch = layout === "side" ? Math.max(...dims.map((d) => d.h)) : dims.reduce((a, b) => a + b.h, 0) + gap * Math.max(0, dims.length - 1);
+    const c = canvasRef.current;
+    c.width = cw; c.height = ch;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, cw, ch);
+    if (!transparentBg || fmt === "image/jpeg") {
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+    let pos = 0;
+    items.forEach(({ img }, i) => {
+      const { w, h } = dims[i];
+      if (layout === "stacked") {
+        const x = align === "start" ? 0 : align === "end" ? cw - w : (cw - w) / 2;
+        ctx.drawImage(img, x, pos, w, h);
+        pos += h + gap;
+      } else {
+        const y = align === "start" ? 0 : align === "end" ? ch - h : (ch - h) / 2;
+        ctx.drawImage(img, pos, y, w, h);
+        pos += w + gap;
+      }
+    });
+  }, [items, layout, matchSize, align, gap, transparentBg, bgHex, fmt]);
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex items-center justify-between">
+        <button type="button" onClick={() => setItems([])} className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold">Clear</button>
+        <button type="button" disabled={items.length === 0} onClick={() => canvasRef.current?.toBlob((b) => { if (b) { downloadBlob(b, `stitched.${fmt === "image/jpeg" ? "jpg" : fmt === "image/webp" ? "webp" : "png"}`); onStatus("Downloaded stitched image"); } }, fmt, 0.92)} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold disabled:opacity-40">
+          Download
+        </button>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[480px]">
+        <div className="lg:col-span-8 brutal-card bg-[#1a1b20] flex items-center justify-center p-6">
+          {items.length === 0 ? (
+            <label className="flex flex-col items-center justify-center p-10 border-2 border-dashed border-white/25 rounded-2xl cursor-pointer text-white/80">
+              <Upload className="w-8 h-8 mb-3" />
+              <span className="font-bold text-sm">Add or paste (Ctrl+V) screenshots to stitch</span>
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) Array.from(e.target.files).forEach(addFile); }} />
+            </label>
+          ) : (
+            <canvas ref={canvasRef} className="max-w-full max-h-[440px] object-contain" />
+          )}
+        </div>
+        <div className="lg:col-span-4 brutal-card p-4 space-y-4 text-xs">
+          <div className="space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">LAYOUT</div>
+            <div className="grid grid-cols-2 gap-1">
+              {([["side", "Side by side"], ["stacked", "Stacked"]] as const).map(([m, l]) => (
+                <button key={m} type="button" onClick={() => setLayout(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${layout === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{l}</button>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={matchSize} onChange={(e) => setMatchSize(e.target.checked)} /> {layout === "stacked" ? "Match widths" : "Match heights"}</label>
+            <div className="grid grid-cols-3 gap-1">
+              {(["start", "center", "end"] as const).map((a) => (
+                <button key={a} type="button" onClick={() => setAlign(a)} className={`py-1 rounded border border-[var(--border-ink)] font-bold capitalize ${align === a ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{a === "start" ? (layout === "stacked" ? "Left" : "Top") : a === "end" ? (layout === "stacked" ? "Right" : "Bottom") : "Center"}</button>
+              ))}
+            </div>
+            <label className="block font-semibold">Gap ({gap}px)<input type="range" min={0} max={64} value={gap} onChange={(e) => setGap(Number(e.target.value))} className="w-full" /></label>
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={transparentBg} onChange={(e) => setTransparentBg(e.target.checked)} /> Transparent background</label>
+            {!transparentBg && <label className="flex items-center gap-2 font-mono"><input type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} /> {bgHex}</label>}
+            <div className="grid grid-cols-3 gap-1">
+              {([["image/png", "PNG"], ["image/jpeg", "JPEG"], ["image/webp", "WebP"]] as const).map(([m, l]) => (
+                <button key={m} type="button" onClick={() => setFmt(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${fmt === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-1.5">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">ORDER ({items.length})</div>
+            {items.map((it, i) => (
+              <div key={it.id} className="flex items-center justify-between p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono text-[11px]">
+                <span className="truncate">{i + 1}. {it.name}</span>
+                <button type="button" onClick={() => setItems((p) => p.filter((x) => x.id !== it.id))} className="text-red-500 font-bold px-1">×</button>
+              </div>
+            ))}
+            <label className="block text-center py-2 border border-dashed border-[var(--border-ink)] rounded cursor-pointer font-bold">
+              + Add images
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) Array.from(e.target.files).forEach(addFile); }} />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 8. IMAGE VIEWER STUDIO PRO (Zoom + Light/Dark Backdrop + Ctrl+V)
+// ============================================================================
+function ImageViewerStudioPro({ onStatus }: ToolProps) {
+  const [url, setUrl] = useState("");
+  const [zoom, setZoom] = useState(100);
+  const [bg, setBg] = useState<"dark" | "light">("dark");
+  const load = (f: File) => { setUrl(URL.createObjectURL(f)); onStatus(`Viewing ${f.name}`); };
+  usePasteImage(load);
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => setZoom((z) => Math.max(25, z - 25))} className="px-2.5 py-1 brutal-btn bg-[var(--paper)]">-</button>
+          <span className="font-mono px-2">{zoom}%</span>
+          <button type="button" onClick={() => setZoom((z) => Math.min(300, z + 25))} className="px-2.5 py-1 brutal-btn bg-[var(--paper)]">+</button>
+          <button type="button" onClick={() => setBg("light")} className={`px-2.5 py-1 rounded border border-[var(--border-ink)] ${bg === "light" ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>Light</button>
+          <button type="button" onClick={() => setBg("dark")} className={`px-2.5 py-1 rounded border border-[var(--border-ink)] ${bg === "dark" ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>Dark</button>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="px-3 py-1.5 bg-[var(--paper)] brutal-btn cursor-pointer inline-flex items-center gap-1.5">
+            + Add <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f); }} />
+          </label>
+          {url && <button type="button" onClick={() => setUrl("")} className="px-2.5 py-1.5 bg-[var(--paper)] brutal-btn">×</button>}
+        </div>
+      </div>
+      <div className={`brutal-card min-h-[480px] flex items-center justify-center p-6 overflow-auto ${bg === "dark" ? "bg-[#1a1b20]" : "bg-[#f4f4f5]"}`}>
+        {!url ? (
+          <div className="text-xs text-[var(--ink-muted)]">Drop, add, or paste (Ctrl+V) an image to inspect</div>
+        ) : (
+          <img src={url} alt="Image viewer" style={{ transform: `scale(${zoom / 100})` }} className="max-w-full max-h-[440px] object-contain transition-transform" />
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function StudioProBatch3Renderer(props: ToolProps) {
   switch (props.slug) {
     case "gif-maker":
       return <GifMakerStudioPro {...props} />;
+    case "circle-crop":
+    case "rounded-corners":
+    case "image-border":
+    case "batch-crop":
+    case "batch-rotate":
+    case "image-transform":
+    case "image-flip":
+      return <TransformFrameStudioPro {...props} />;
+    case "screenshot-stitch-vertical":
+    case "screenshot-stitch-horizontal":
+      return <StitchImagesStudioPro {...props} />;
+    case "image-viewer":
+      return <ImageViewerStudioPro {...props} />;
     case "image-to-ascii":
       return <AsciiArtStudioPro {...props} />;
     case "sprite-sheet-generator":
