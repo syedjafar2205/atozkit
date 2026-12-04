@@ -949,9 +949,6 @@ export function PdfFileMediaBusinessSocialRenderer(props: ToolProps) {
       return <ZipExtractTool {...props} />;
     case "zip-create":
       return <ZipCreateTool {...props} />;
-    case "invoice-generator":
-    case "receipt-generator":
-      return <InvoiceReceiptTool {...props} />;
     case "profit-margin":
       return <ProfitMarginTool {...props} />;
     case "social-image-maker":
