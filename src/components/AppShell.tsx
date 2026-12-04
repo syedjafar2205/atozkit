@@ -1,0 +1,642 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Search,
+  Home,
+  Clock,
+  Star,
+  Settings,
+  Shield,
+  Sun,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronDown,
+  ChevronRight,
+  Menu,
+  X,
+  ArrowRight,
+} from "lucide-react";
+import { CATEGORIES, TOOLS, getToolsForCategory } from "@/data/catalog";
+import { LANGUAGES, LangCode, UI_STRINGS } from "@/data/i18n";
+import { useWorkspace } from "@/context/WorkspaceContext";
+import { CategoryIcon } from "./CategoryIcon";
+import { BrandLogo } from "./BrandLogo";
+import { PwaInstallButton } from "./PwaManager";
+import { detectBestToolForFile, detectBestToolForText } from "@/lib/fileUtils";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    theme,
+    toggleTheme,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    searchOpen,
+    setSearchOpen,
+    localModalOpen,
+    setLocalModalOpen,
+    recentTools,
+    favorites,
+    recentFiles,
+    setPendingFile,
+    setPendingText,
+    toastMessage,
+    lang,
+    setLang,
+  } = useWorkspace();
+  const t = UI_STRINGS[lang];
+
+  const [toolsExpanded, setToolsExpanded] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Global keyboard shortcuts: Ctrl+K (search), Ctrl+O (open file), Ctrl+V (paste on non-input)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(!searchOpen);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        fileInputRef.current?.click();
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+        setLocalModalOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.kind === "file") {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            const slug = detectBestToolForFile(file);
+            setPendingFile(file);
+            router.push(`/tools/${slug}`);
+            return;
+          }
+        }
+      }
+      const text = e.clipboardData?.getData("text/plain");
+      if (text && text.trim().length > 0 && pathname === "/") {
+        e.preventDefault();
+        const slug = detectBestToolForText(text);
+        setPendingText(text);
+        router.push(`/tools/${slug}`);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("paste", onPaste);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("paste", onPaste);
+    };
+  }, [searchOpen, setSearchOpen, setLocalModalOpen, setPendingFile, setPendingText, router, pathname]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      setQuery("");
+      setSelectedIdx(0);
+      setTimeout(() => searchInputRef.current?.focus(), 20);
+    }
+  }, [searchOpen]);
+
+  const filteredTools = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return TOOLS.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.keywords.some((k) => k.toLowerCase().includes(q))
+    ).slice(0, 14);
+  }, [query]);
+
+  const handleGlobalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const slug = detectBestToolForFile(file);
+    setPendingFile(file);
+    router.push(`/tools/${slug}`);
+    e.target.value = "";
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-[var(--paper-2)] text-[var(--ink)] select-none">
+      {/* Brand */}
+      <div className="flex items-center justify-between px-4 h-14 border-b-2 border-[var(--border-ink)]">
+        <Link
+          href="/"
+          onClick={() => setMobileMenuOpen(false)}
+          className="flex items-center gap-2.5 font-extrabold tracking-tight text-base"
+        >
+          <BrandLogo className="w-7 h-7 shrink-0" />
+          {!sidebarCollapsed && <span>AtoZ Kit</span>}
+        </Link>
+        <button
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden md:inline-flex p-1.5 hover:bg-[var(--paper-3)] border border-transparent hover:border-[var(--border-ink)]"
+        >
+          {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+        </button>
+        <button
+          onClick={() => setMobileMenuOpen(false)}
+          className="md:hidden p-1.5"
+          aria-label="Close navigation"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Search trigger */}
+      <div className="p-3 border-b-2 border-[var(--border-ink)]">
+        <button
+          onClick={() => {
+            setSearchOpen(true);
+            setMobileMenuOpen(false);
+          }}
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-[var(--paper)] border-2 border-[var(--border-ink)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search className="w-3.5 h-3.5 shrink-0" />
+            {!sidebarCollapsed && <span>Search everything</span>}
+          </span>
+          {!sidebarCollapsed && (
+            <kbd className="mono-label px-1.5 py-0.5 bg-[var(--paper-3)] border border-[var(--border-ink)] text-[10px]">
+              Ctrl K
+            </kbd>
+          )}
+        </button>
+      </div>
+
+      {/* Primary Nav */}
+      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+        <Link
+          href="/"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`flex items-center gap-2.5 px-3 py-2 text-sm font-bold border-2 ${
+            pathname === "/"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              : "border-transparent hover:bg-[var(--paper-3)]"
+          }`}
+        >
+          <Home className="w-4 h-4 shrink-0" />
+          {!sidebarCollapsed && <span>Home</span>}
+        </Link>
+
+        <Link
+          href="/recent"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`flex items-center justify-between px-3 py-2 text-sm font-bold border-2 ${
+            pathname === "/recent"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              : "border-transparent hover:bg-[var(--paper-3)]"
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            <Clock className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Recent</span>}
+          </span>
+          {!sidebarCollapsed && recentTools.length > 0 && (
+            <span className="mono-label text-[10px] opacity-75">{recentTools.length}</span>
+          )}
+        </Link>
+
+        <Link
+          href="/favorites"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`flex items-center justify-between px-3 py-2 text-sm font-bold border-2 ${
+            pathname === "/favorites"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              : "border-transparent hover:bg-[var(--paper-3)]"
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            <Star className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Favorites</span>}
+          </span>
+          {!sidebarCollapsed && favorites.length > 0 && (
+            <span className="mono-label text-[10px] opacity-75">{favorites.length}</span>
+          )}
+        </Link>
+
+        {!sidebarCollapsed && (
+          <div className="pt-3">
+            <button
+              onClick={() => setToolsExpanded(!toolsExpanded)}
+              className="w-full flex items-center justify-between px-3 py-1.5 mono-label text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            >
+              <span>TOOLS ({TOOLS.length})</span>
+              {toolsExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+            </button>
+            {toolsExpanded && (
+              <div className="mt-1 space-y-0.5">
+                {CATEGORIES.map((cat) => {
+                  const count = getToolsForCategory(cat.id).length;
+                  const active = pathname === `/category/${cat.id}`;
+                  return (
+                    <Link
+                      key={cat.id}
+                      href={`/category/${cat.id}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center justify-between px-3 py-1.5 text-sm border-2 ${
+                        active
+                          ? "bg-[var(--paper-3)] border-[var(--border-ink)] font-bold"
+                          : "border-transparent hover:bg-[var(--paper-3)]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className="w-2.5 h-2.5 border border-[var(--border-ink)] shrink-0"
+                          style={{ backgroundColor: cat.badgeColor }}
+                        />
+                        <span>{cat.name}</span>
+                      </span>
+                      <span className="mono-label text-[10px] text-[var(--ink-muted)]">{count}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Footer Links */}
+      <div className="p-2 border-t-2 border-[var(--border-ink)] space-y-1">
+        <Link
+          href="/privacy"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`flex items-center gap-2.5 px-3 py-2 text-xs font-bold border-2 ${
+            pathname === "/privacy"
+              ? "bg-[var(--paper-3)] border-[var(--border-ink)]"
+              : "border-transparent hover:bg-[var(--paper-3)]"
+          }`}
+        >
+          <Shield className="w-4 h-4 shrink-0 text-[var(--accent-mint)]" />
+          {!sidebarCollapsed && <span>Privacy & Local</span>}
+        </Link>
+        <Link
+          href="/settings"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`flex items-center gap-2.5 px-3 py-2 text-xs font-bold border-2 ${
+            pathname === "/settings"
+              ? "bg-[var(--paper-3)] border-[var(--border-ink)]"
+              : "border-transparent hover:bg-[var(--paper-3)]"
+          }`}
+        >
+          <Settings className="w-4 h-4 shrink-0" />
+          {!sidebarCollapsed && <span>Settings</span>}
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[var(--paper)] text-[var(--ink)]">
+      {/* Hidden global Ctrl+O file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={handleGlobalFile}
+      />
+
+      {/* Desktop Fixed Sidebar */}
+      <aside
+        className="hidden md:block shrink-0 border-e-2 border-[var(--border-ink)] sticky top-0 h-screen transition-all duration-150"
+        style={{ width: sidebarCollapsed ? "70px" : "var(--sidebar-width)" }}
+      >
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div className="w-64 h-full border-e-2 border-[var(--border-ink)]">{sidebarContent}</div>
+          <div
+            className="flex-1 bg-black/60"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Utility Header */}
+        <header className="sticky top-0 z-30 h-14 bg-[var(--paper)]/95 backdrop-blur border-b-2 border-[var(--border-ink)] px-4 md:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-1.5 border-2 border-[var(--border-ink)] bg-[var(--paper-2)]"
+              aria-label="Open navigation"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <span className="mono-label font-bold text-[var(--ink)] truncate">
+              {pathname === "/"
+                ? "DASHBOARD"
+                : pathname.startsWith("/category/")
+                ? `CATEGORY · ${pathname.replace("/category/", "").toUpperCase()}`
+                : pathname.startsWith("/tools/")
+                ? `TOOL · ${pathname.replace("/tools/", "").toUpperCase()}`
+                : pathname.replace("/", "").toUpperCase()}
+            </span>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-[var(--ink-muted)] ml-3">
+              <button
+                onClick={() => setSearchOpen(true)}
+                className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)] hover:text-[var(--ink)]"
+              >
+                <span className="mono-label">Ctrl K</span> search
+              </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)] hover:text-[var(--ink)]"
+              >
+                <span className="mono-label">Ctrl O</span> open a file
+              </button>
+              <span className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)]">
+                <span className="mono-label">Ctrl V</span> paste
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <PwaInstallButton />
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as LangCode)}
+              className="px-2 py-1 rounded-lg border border-[var(--border-ink)] bg-[var(--paper-2)] mono-label font-bold cursor-pointer"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => setLocalModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 border-2 border-[var(--border-ink)] bg-[var(--accent-mint-bg)] text-[var(--accent-mint)] mono-label font-bold"
+            >
+              <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
+              LOCAL
+            </button>
+            <button
+              onClick={toggleTheme}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              className="p-1.5 border-2 border-[var(--border-ink)] bg-[var(--paper-2)] hover:bg-[var(--paper-3)]"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <Link
+              href="/settings"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[var(--border-ink)] bg-[var(--paper-2)] hover:bg-[var(--paper-3)] text-xs font-bold"
+            >
+              Settings
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1">{children}</main>
+
+        {/* Global Footer */}
+        <footer className="border-t-2 border-[var(--border-ink)] bg-[var(--paper-2)] px-4 md:px-8 py-8 mt-12">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-6">
+            <div>
+              <div className="font-black text-lg tracking-tight">AtoZ Kit. Nothing leaves your device.</div>
+              <p className="text-xs text-[var(--ink-muted)] mt-1">
+                {TOOLS.length} client-side tools across {CATEGORIES.length} categories · Offline-ready browser processing.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold">
+              {CATEGORIES.map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/category/${c.id}`}
+                  className="hover:underline text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                >
+                  {c.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      {/* Ctrl+K Command Palette */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-start justify-center pt-[12vh] px-4"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl brutal-card overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 px-4 py-3 border-b-2 border-[var(--border-ink)]">
+              <Search className="w-4 h-4 text-[var(--ink-muted)]" />
+              <input
+                ref={searchInputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  const list = query.trim() ? filteredTools : CATEGORIES;
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSelectedIdx((i) => Math.min(i + 1, list.length - 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSelectedIdx((i) => Math.max(i - 1, 0));
+                  } else if (e.key === "Enter" && list.length > 0) {
+                    e.preventDefault();
+                    if (query.trim()) {
+                      const t = filteredTools[selectedIdx];
+                      if (t) {
+                        setSearchOpen(false);
+                        router.push(`/tools/${t.slug}`);
+                      }
+                    } else {
+                      const c = CATEGORIES[selectedIdx];
+                      if (c) {
+                        setSearchOpen(false);
+                        router.push(`/category/${c.id}`);
+                      }
+                    }
+                  }
+                }}
+                placeholder="Search tools, categories, keywords..."
+                className="flex-1 bg-transparent outline-none text-sm"
+              />
+              <button
+                onClick={() => setSearchOpen(false)}
+                className="mono-label px-2 py-0.5 border border-[var(--border-ink)] bg-[var(--paper-3)]"
+              >
+                Esc
+              </button>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto p-2">
+              {!query.trim() ? (
+                <div>
+                  <div className="mono-label text-[var(--ink-muted)] px-2 py-1">CATEGORIES</div>
+                  <div className="grid grid-cols-2 gap-1.5 mt-1">
+                    {CATEGORIES.map((cat, idx) => (
+                      <Link
+                        key={cat.id}
+                        href={`/category/${cat.id}`}
+                        onClick={() => setSearchOpen(false)}
+                        className={`flex items-center justify-between px-3 py-2 text-sm border-2 ${
+                          idx === selectedIdx
+                            ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)] font-bold"
+                            : "border-transparent hover:bg-[var(--paper-3)]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <CategoryIcon category={cat.id} className="w-4 h-4" />
+                          <span>{cat.name}</span>
+                        </span>
+                        <span className="mono-label text-[10px] opacity-75">
+                          {getToolsForCategory(cat.id).length}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                  {recentFiles.length > 0 && (
+                    <div className="mt-3">
+                      <div className="mono-label text-[var(--ink-muted)] px-2 py-1">RECENT FILES</div>
+                      {recentFiles.slice(0, 3).map((rf) => (
+                        <Link
+                          key={rf.id}
+                          href={`/tools/${rf.toolSlug}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center justify-between px-3 py-1.5 text-xs hover:bg-[var(--paper-3)]"
+                        >
+                          <span className="truncate font-medium">{rf.name}</span>
+                          <span className="mono-label text-[10px] text-[var(--ink-muted)]">{rf.toolSlug}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : filteredTools.length === 0 ? (
+                <div className="py-8 text-center text-sm text-[var(--ink-muted)]">
+                  No matching tools for &ldquo;{query}&rdquo;
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <div className="mono-label text-[var(--ink-muted)] px-2 py-1">
+                    TOOLS ({filteredTools.length})
+                  </div>
+                  {filteredTools.map((tool, idx) => (
+                    <Link
+                      key={tool.slug}
+                      href={`/tools/${tool.slug}`}
+                      onClick={() => setSearchOpen(false)}
+                      className={`flex items-center justify-between px-3 py-2 border-2 ${
+                        idx === selectedIdx
+                          ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+                          : "border-transparent hover:bg-[var(--paper-3)]"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm truncate">{tool.name}</div>
+                        <div className="text-xs opacity-80 truncate">{tool.description}</div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 shrink-0 ml-2" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="px-4 py-2 border-t-2 border-[var(--border-ink)] bg-[var(--paper)] flex items-center justify-between mono-label text-[10px] text-[var(--ink-muted)]">
+              <span>↑ ↓ navigate · Enter open</span>
+              <span>{TOOLS.length} TOOLS · RUNS LOCALLY</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ● LOCAL Privacy Modal */}
+      {localModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLocalModalOpen(false)}
+        >
+          <div className="w-full max-w-md brutal-card modal-enter p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <span className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--accent-mint-bg)] text-[var(--accent-mint)] border-2 border-[var(--border-ink)] mono-label font-bold">
+                <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
+                100% LOCAL EXECUTION
+              </span>
+              <button onClick={() => setLocalModalOpen(false)} className="p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <h3 className="font-black text-xl uppercase tracking-tight">Nothing leaves your device.</h3>
+            <p className="text-sm text-[var(--ink-muted)] mt-2 leading-relaxed">
+              Every tool in AtoZ Kit runs directly inside your browser using Web APIs (Canvas, Web Crypto, Web Audio, pdf-lib, JSZip). Files are never uploaded to any server.
+            </p>
+            <ul className="mt-4 space-y-2 text-xs">
+              <li className="flex items-center gap-2">
+                <span className="w-2 h-2 bg-[var(--accent-mint)]" />
+                Zero file uploads or server-side processing
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-2 h-2 bg-[var(--accent-mint)]" />
+                Favorites & recent history stored only in your browser localStorage
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-2 h-2 bg-[var(--accent-mint)]" />
+                No accounts, paywalls, or tracking required
+              </li>
+            </ul>
+            <button
+              onClick={() => setLocalModalOpen(false)}
+              className="mt-5 w-full py-2 font-bold text-sm bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Feedback */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 toast-enter px-4 py-2.5 rounded-xl bg-[var(--paper-2)] border border-[var(--border-strong)] shadow-lg flex items-center gap-2 text-xs font-bold">
+          <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+}
