@@ -269,6 +269,25 @@ export const TOOLS: ToolMeta[] = [
       { q: "How does stripping work?", a: "Drawing to a clean Canvas buffer and re-encoding drops all EXIF, XMP, and IPTC metadata." },
     ],
   },
+  {
+    slug: "batch-images",
+    name: "Batch Image Processor",
+    category: "images",
+    secondaryCategories: ["files"],
+    description: "Compress and convert multiple images at once and download as a single ZIP.",
+    inputKinds: ["Image"],
+    popular: true,
+    keywords: ["batch", "images", "zip", "compress", "webp", "bulk"],
+    mode: "dropzone",
+    howTo: [
+      "Select multiple images at once.",
+      "Pick output format (WebP/JPEG/PNG) and quality.",
+      "Click Process & Download ZIP.",
+    ],
+    faq: [
+      { q: "Are all images bundled?", a: "Yes, JSZip packages every processed image into one download." },
+    ],
+  },
 
   // PDF
   {
@@ -490,6 +509,42 @@ export const TOOLS: ToolMeta[] = [
     ],
     faq: [
       { q: "How does validation work?", a: "It uses the browser's native XML DOMParser to catch unclosed tags and syntax errors." },
+    ],
+  },
+  {
+    slug: "json-diff",
+    name: "Semantic JSON Diff",
+    category: "data",
+    secondaryCategories: ["developer"],
+    description: "Compare two JSON objects by keys and values, ignoring key order and whitespace.",
+    inputKinds: ["Text"],
+    popular: true,
+    keywords: ["json", "diff", "compare", "keys", "semantic"],
+    mode: "editor",
+    howTo: [
+      "Paste Left JSON and Right JSON.",
+      "View added, removed, and changed JSON paths.",
+      "Ignore formatting differences automatically.",
+    ],
+    faq: [
+      { q: "Does key order trigger false diffs?", a: "No, keys are compared semantically by path." },
+    ],
+  },
+  {
+    slug: "csv-analyzer",
+    name: "CSV Column Profiler",
+    category: "data",
+    description: "Compute per-column unique counts, empty cells, and numeric min/max/average.",
+    inputKinds: ["Text", "File"],
+    keywords: ["csv", "profile", "stats", "columns", "analytics"],
+    mode: "editor",
+    howTo: [
+      "Paste CSV data.",
+      "Inspect per-column data types, uniqueness, and numeric averages.",
+      "Spot missing cells immediately.",
+    ],
+    faq: [
+      { q: "Does it support numeric stats?", a: "Yes, numeric columns show min, max, and mean automatically." },
     ],
   },
 
@@ -714,6 +769,59 @@ export const TOOLS: ToolMeta[] = [
       { q: "Does it alter visual paths?", a: "No, it only removes comments, XML prolog, metadata, and extra whitespace." },
     ],
   },
+  {
+    slug: "gitignore-gen",
+    name: ".gitignore Generator",
+    category: "developer",
+    description: "Combine clean .gitignore templates for Node, Next.js, Python, Go, Rust, and OS.",
+    inputKinds: ["None"],
+    keywords: ["gitignore", "git", "node", "python", "template"],
+    mode: "studio",
+    howTo: [
+      "Toggle stacks and OS presets.",
+      "Copy or download your combined .gitignore file.",
+      "Drop straight into your repo root.",
+    ],
+    faq: [
+      { q: "Can I combine multiple stacks?", a: "Yes, select as many stacks as your project uses." },
+    ],
+  },
+  {
+    slug: "chmod-calc",
+    name: "Linux chmod Calculator",
+    category: "developer",
+    secondaryCategories: ["utilities"],
+    description: "Interactive Owner/Group/Public permission matrix for octal (755) and symbolic modes.",
+    inputKinds: ["None"],
+    keywords: ["chmod", "linux", "permissions", "755", "unix"],
+    mode: "studio",
+    howTo: [
+      "Toggle Read, Write, and Execute checkboxes.",
+      "Copy the numeric octal (e.g. 755) or chmod command.",
+      "Inspect symbolic notation (rwxr-xr-x).",
+    ],
+    faq: [
+      { q: "Does it support instant presets?", a: "Yes, one-click 755, 644, 600, and 777 presets are included." },
+    ],
+  },
+  {
+    slug: "subnet-calc",
+    name: "IPv4 CIDR & Subnet Calculator",
+    category: "developer",
+    secondaryCategories: ["utilities"],
+    description: "Calculate network address, broadcast, netmask, and usable host range from CIDR.",
+    inputKinds: ["Text"],
+    keywords: ["cidr", "subnet", "ip", "ipv4", "network", "mask"],
+    mode: "studio",
+    howTo: [
+      "Enter an IPv4 address and CIDR prefix (e.g. 192.168.1.0/24).",
+      "View network, broadcast, wildcard, and host count.",
+      "Copy any computed address.",
+    ],
+    faq: [
+      { q: "Are /31 and /32 handled?", a: "Yes, host counts adjust accurately for all /0–/32 prefixes." },
+    ],
+  },
 
   // TEXT
   {
@@ -894,6 +1002,25 @@ export const TOOLS: ToolMeta[] = [
       { q: "Can I make hard brutalist shadows?", a: "Yes, set blur to 0px and pick a solid offset." },
     ],
   },
+  {
+    slug: "css-flexbox",
+    name: "CSS Flexbox Playground",
+    category: "design",
+    secondaryCategories: ["developer"],
+    description: "Visually test flex-direction, justify-content, align-items, wrap, and gap.",
+    inputKinds: ["None"],
+    popular: true,
+    keywords: ["flexbox", "css", "layout", "align", "justify"],
+    mode: "studio",
+    howTo: [
+      "Adjust flex container properties and item count.",
+      "Watch items reflow in real time.",
+      "Copy the generated CSS rules.",
+    ],
+    faq: [
+      { q: "Can I change item count?", a: "Yes, add or remove flex items from 2 to 8." },
+    ],
+  },
 
   // FILES
   {
@@ -1057,6 +1184,41 @@ export const TOOLS: ToolMeta[] = [
       { q: "Does it need notification permissions?", a: "No, it plays a clean synthesized Web Audio chime directly in the tab." },
     ],
   },
+  {
+    slug: "bmi-calc",
+    name: "BMI & Health Range Calculator",
+    category: "utilities",
+    description: "Calculate Body Mass Index (BMI) in metric or imperial units.",
+    inputKinds: ["None"],
+    keywords: ["bmi", "health", "weight", "height", "calculator"],
+    mode: "studio",
+    howTo: [
+      "Enter height and weight.",
+      "View BMI score and standard category range.",
+      "Switch between metric (cm/kg) and imperial (ft/lb).",
+    ],
+    faq: [
+      { q: "Is any health data stored?", a: "Never—calculations run strictly in memory." },
+    ],
+  },
+  {
+    slug: "morse-code",
+    name: "Morse Code Translator & Audio",
+    category: "utilities",
+    secondaryCategories: ["text", "media"],
+    description: "Convert text to Morse code and play dots/dashes via Web Audio.",
+    inputKinds: ["Text"],
+    keywords: ["morse", "code", "audio", "translator", "beep"],
+    mode: "editor",
+    howTo: [
+      "Type text or Morse code.",
+      "Copy the translation.",
+      "Click Play Morse Audio to hear the signal.",
+    ],
+    faq: [
+      { q: "How is audio generated?", a: "Synthesized in real time using a Web Audio oscillator." },
+    ],
+  },
 
   // BUSINESS
   {
@@ -1110,6 +1272,23 @@ export const TOOLS: ToolMeta[] = [
     ],
     faq: [
       { q: "Margin vs Markup?", a: "Margin is profit divided by revenue; markup is profit divided by cost." },
+    ],
+  },
+  {
+    slug: "expense-report",
+    name: "Expense Report & Splitter",
+    category: "business",
+    description: "Track itemized expenses, split totals across people, and export CSV.",
+    inputKinds: ["None"],
+    keywords: ["expense", "split", "report", "csv", "team"],
+    mode: "studio",
+    howTo: [
+      "Add expense items and amounts.",
+      "Set number of people to split equally.",
+      "Export summary as CSV.",
+    ],
+    faq: [
+      { q: "Can I export to Excel?", a: "Yes, the downloaded CSV opens directly in Excel and Google Sheets." },
     ],
   },
 
@@ -1187,6 +1366,23 @@ export const TOOLS: ToolMeta[] = [
     ],
     faq: [
       { q: "Is Math.random() used?", a: "Never. All randomness comes from the browser's CSPRNG (crypto.getRandomValues)." },
+    ],
+  },
+  {
+    slug: "passphrase-generator",
+    name: "Passphrase Generator",
+    category: "security",
+    description: "Generate memorable multi-word passphrases using crypto.getRandomValues.",
+    inputKinds: ["None"],
+    keywords: ["passphrase", "diceware", "words", "security"],
+    mode: "studio",
+    howTo: [
+      "Pick word count (4–8 words) and separator.",
+      "Click Generate New.",
+      "Copy your memorable passphrase.",
+    ],
+    faq: [
+      { q: "Why passphrases?", a: "Long multi-word passphrases are easier to type while maintaining high entropy." },
     ],
   },
   {
