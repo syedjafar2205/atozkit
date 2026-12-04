@@ -127,9 +127,15 @@ function CssEffectStudio({ slug, onStatus }: ToolProps) {
 
 // 2. Typography & Scale Calculators (type-scale, font-pairing, font-inspector, spacing-calculator, clamp-generator, responsive-font-calculator, px-to-rem, viewport-calculator, grid-calculator, golden-ratio, aspect-ratio, dpi-calculator)
 function DesignMathTool({ slug, onStatus }: ToolProps) {
-  const [a, setA] = useState(slug === "px-to-rem" || slug === "type-scale" ? 16 : slug === "aspect-ratio" ? 1920 : 1200);
-  const [b, setB] = useState(slug === "type-scale" ? 1.25 : slug === "aspect-ratio" ? 1080 : 12);
-  const [c, setC] = useState(24);
+  const isClamp = slug === "clamp-generator" || slug === "responsive-font-calculator";
+  const [a, setA] = useState(
+    isClamp ? 16 : slug === "px-to-rem" || slug === "type-scale" ? 16 : slug === "aspect-ratio" ? 1920 : 1200
+  );
+  const [b, setB] = useState(
+    isClamp ? 48 : slug === "type-scale" ? 1.25 : slug === "aspect-ratio" ? 1080 : 12
+  );
+  const [c, setC] = useState(isClamp ? 375 : 24);
+  const [d, setD] = useState(1280);
   const [sampleText, setSampleText] = useState("The quick brown fox jumps over the lazy dog.");
 
   const summary = useMemo(() => {
@@ -139,38 +145,45 @@ function DesignMathTool({ slug, onStatus }: ToolProps) {
           name,
           px: (a * Math.pow(b, i - 2)).toFixed(1),
         }));
-        return { cards: steps.map((s) => [s.name, `${s.px}px`]) };
+        return { cards: steps.map((s) => [s.name, `${s.px}px`]), copyText: "" };
       }
       case "spacing-calculator": {
-        return { cards: [1, 2, 3, 4, 6, 8, 12, 16].map((m) => [`space-${m}`, `${m * 4}px`]) };
+        return { cards: [1, 2, 3, 4, 6, 8, 12, 16].map((m) => [`space-${m}`, `${m * 4}px`]), copyText: "" };
       }
       case "clamp-generator":
       case "responsive-font-calculator": {
-        const minRem = (a / 16).toFixed(2);
-        const maxRem = (c / 16).toFixed(2);
-        return { cards: [["CSS clamp()", `clamp(${minRem}rem, 2.5vw, ${maxRem}rem)`]] };
+        const minPx = Math.min(a, b);
+        const maxPx = Math.max(a, b);
+        const minVp = Math.max(1, Math.min(c, d));
+        const maxVp = Math.max(minVp + 1, Math.max(c, d));
+        const slope = (maxPx - minPx) / (maxVp - minVp);
+        const yInterceptRem = (minPx - slope * minVp) / 16;
+        const slopeVw = slope * 100;
+        const preferred = `${yInterceptRem.toFixed(3)}rem + ${slopeVw.toFixed(3)}vw`;
+        const expr = `clamp(${(minPx / 16).toFixed(3)}rem, ${preferred}, ${(maxPx / 16).toFixed(3)}rem)`;
+        return { cards: [["CSS clamp()", expr]], copyText: `font-size: ${expr};` };
       }
       case "px-to-rem":
-        return { cards: [["rem", `${(a / 16).toFixed(4)}rem`], ["em", `${(a / 16).toFixed(4)}em`]] };
+        return { cards: [["rem", `${(a / 16).toFixed(4)}rem`], ["em", `${(a / 16).toFixed(4)}em`]], copyText: `${(a / 16).toFixed(4)}rem` };
       case "viewport-calculator":
-        return { cards: [["vw (1440w)", `${((a / 1440) * 100).toFixed(2)}vw`], ["vh (900h)", `${((a / 900) * 100).toFixed(2)}vh`]] };
+        return { cards: [["vw (1440w)", `${((a / 1440) * 100).toFixed(2)}vw`], ["vh (900h)", `${((a / 900) * 100).toFixed(2)}vh`]], copyText: "" };
       case "grid-calculator": {
         const colW = (a - (b - 1) * c) / Math.max(1, b);
-        return { cards: [["Column Width", `${colW.toFixed(1)}px`], ["Columns", `${b}`], ["Gutter", `${c}px`]] };
+        return { cards: [["Column Width", `${colW.toFixed(1)}px`], ["Columns", `${b}`], ["Gutter", `${c}px`]], copyText: "" };
       }
       case "golden-ratio":
-        return { cards: [["× 1.618 (Larger)", (a * 1.618).toFixed(2)], ["÷ 1.618 (Smaller)", (a / 1.618).toFixed(2)]] };
+        return { cards: [["× 1.618 (Larger)", (a * 1.618).toFixed(2)], ["÷ 1.618 (Smaller)", (a / 1.618).toFixed(2)]], copyText: "" };
       case "aspect-ratio": {
         const gcd = (x: number, y: number): number => (y === 0 ? x : gcd(y, x % y));
         const g = gcd(Math.max(1, Math.round(a)), Math.max(1, Math.round(b)));
-        return { cards: [["Ratio", `${Math.round(a) / g}:${Math.round(b) / g}`], ["Decimal", (a / Math.max(1, b)).toFixed(3)]] };
+        return { cards: [["Ratio", `${Math.round(a) / g}:${Math.round(b) / g}`], ["Decimal", (a / Math.max(1, b)).toFixed(3)]], copyText: "" };
       }
       case "dpi-calculator":
-        return { cards: [["72 DPI", `${(a / 72).toFixed(2)} in`], ["150 DPI", `${(a / 150).toFixed(2)} in`], ["300 DPI (Print)", `${(a / 300).toFixed(2)} in`]] };
+        return { cards: [["72 DPI", `${(a / 72).toFixed(2)} in`], ["150 DPI", `${(a / 150).toFixed(2)} in`], ["300 DPI (Print)", `${(a / 300).toFixed(2)} in`]], copyText: "" };
       default:
-        return { cards: [] };
+        return { cards: [], copyText: "" };
     }
-  }, [slug, a, b, c]);
+  }, [slug, a, b, c, d]);
 
   useEffect(() => {
     onStatus(summary.cards.map(([k, v]) => `${k}: ${v}`).slice(0, 3).join(" · ") || "Ready");
@@ -196,18 +209,39 @@ function DesignMathTool({ slug, onStatus }: ToolProps) {
     );
   }
 
+  const labelA = isClamp ? "Min Size (px)" : slug === "aspect-ratio" ? "Width (px)" : slug === "type-scale" ? "Base Size (px)" : slug === "grid-calculator" ? "Container (px)" : "Pixels (px)";
+  const labelB = isClamp ? "Max Size (px)" : slug === "aspect-ratio" ? "Height (px)" : slug === "type-scale" ? "Scale Ratio" : slug === "grid-calculator" ? "Columns" : "Multiplier";
+  const labelC = isClamp ? "Min Viewport (px)" : slug === "grid-calculator" ? "Gutter (px)" : "Max Size (px)";
+
   return (
     <div className="space-y-4">
-      <div className="brutal-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
-        <label>Value A<input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
-        <label>Value B<input type="number" value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
-        <label>Value C<input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+      <div className={`brutal-card p-4 grid grid-cols-1 ${isClamp ? "sm:grid-cols-4" : "sm:grid-cols-3"} gap-3 text-xs font-bold`}>
+        <label>{labelA}<input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+        <label>{labelB}<input type="number" step={slug === "type-scale" ? 0.05 : 1} value={b} onChange={(e) => setB(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+        <label>{labelC}<input type="number" value={c} onChange={(e) => setC(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+        {isClamp && (
+          <label>Max Viewport (px)<input type="number" value={d} onChange={(e) => setD(Number(e.target.value))} className="mt-1 w-full p-2 bg-[var(--paper)] border border-[var(--border-ink)] rounded-lg font-mono" /></label>
+        )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className={isClamp ? "space-y-3" : "grid grid-cols-2 sm:grid-cols-4 gap-3"}>
         {summary.cards.map(([k, v]) => (
-          <div key={k} className="brutal-card-sm p-3">
-            <div className="mono-label text-[var(--ink-muted)]">{k}</div>
-            <div className="font-mono font-black text-base text-[var(--accent-yellow)] mt-0.5 break-all">{v}</div>
+          <div key={k} className="brutal-card-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="mono-label text-[var(--ink-muted)]">{k}</div>
+              <div className="font-mono font-black text-base text-[var(--accent-yellow)] mt-0.5">{v}</div>
+            </div>
+            {summary.copyText && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(summary.copyText);
+                  onStatus(`Copied ${summary.copyText}`);
+                }}
+                className="px-4 py-2 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs uppercase brutal-btn shrink-0"
+              >
+                Copy CSS
+              </button>
+            )}
           </div>
         ))}
       </div>
