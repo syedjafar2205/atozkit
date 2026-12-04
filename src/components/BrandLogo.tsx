@@ -10,34 +10,42 @@ export function BrandLogo({ className = "w-8 h-8" }: { className?: string }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="azLogoGrad" x1="24" y1="24" x2="232" y2="232" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38bdf8" />
-          <stop offset="55%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#a78bfa" />
+        <radialGradient id="azBrandBg" cx="30%" cy="20%" r="85%">
+          <stop offset="0%" stopColor="#17253d" />
+          <stop offset="100%" stopColor="#070b12" />
+        </radialGradient>
+        <linearGradient id="azBrandRing" x1="16" y1="16" x2="240" y2="240" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.7" />
+          <stop offset="50%" stopColor="#6366f1" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#34d399" stopOpacity="0.7" />
         </linearGradient>
-        <linearGradient id="azLogoAccent" x1="64" y1="180" x2="192" y2="76" gradientUnits="userSpaceOnUse">
+        <linearGradient id="azBrandLeft" x1="36" y1="196" x2="128" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6366f1" />
+          <stop offset="100%" stopColor="#38bdf8" />
+        </linearGradient>
+        <linearGradient id="azBrandRight" x1="132" y1="192" x2="216" y2="64" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#34d399" />
           <stop offset="100%" stopColor="#38bdf8" />
         </linearGradient>
       </defs>
-      <rect width="256" height="256" rx="60" fill="#090d16" />
-      <rect x="8" y="8" width="240" height="240" rx="54" stroke="url(#azLogoGrad)" strokeOpacity="0.4" strokeWidth="4" />
+      <rect width="256" height="256" rx="60" fill="url(#azBrandBg)" />
+      <rect x="6" y="6" width="244" height="244" rx="56" stroke="url(#azBrandRing)" strokeWidth="5" />
       <path
-        d="M44 192 L88 64 H114 L132 118"
-        stroke="url(#azLogoGrad)"
+        d="M40 190 L78 66 L116 190"
+        stroke="url(#azBrandLeft)"
         strokeWidth="22"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M64 146 H112"
-        stroke="url(#azLogoAccent)"
+        d="M55 152 H101"
+        stroke="#38bdf8"
         strokeWidth="18"
         strokeLinecap="round"
       />
       <path
-        d="M126 68 H206 L130 188 H210"
-        stroke="url(#azLogoAccent)"
+        d="M140 70 H214 L140 186 H214"
+        stroke="url(#azBrandRight)"
         strokeWidth="22"
         strokeLinecap="round"
         strokeLinejoin="round"
