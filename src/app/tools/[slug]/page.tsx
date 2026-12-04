@@ -16,6 +16,8 @@ import { PdfFileMediaBusinessSocialRenderer } from "@/components/tools/PdfFileMe
 import { ExtraToolRenderer } from "@/components/tools/ExtraTools";
 import { FilesParityRenderer } from "@/components/tools/FilesParityTools";
 import { SocialParityRenderer } from "@/components/tools/SocialParityTools";
+import { BusinessParityRenderer } from "@/components/tools/BusinessParityTools";
+import { SecurityParityRenderer } from "@/components/tools/SecurityParityTools";
 
 export default function ToolPage() {
   const params = useParams<{ slug: string }>();
@@ -142,7 +144,9 @@ export default function ToolPage() {
           PdfFileMediaBusinessSocialRenderer(rendererProps) ||
           ExtraToolRenderer(rendererProps) ||
           FilesParityRenderer(rendererProps) ||
-          SocialParityRenderer(rendererProps) || (
+          SocialParityRenderer(rendererProps) ||
+          BusinessParityRenderer(rendererProps) ||
+          SecurityParityRenderer(rendererProps) || (
             <div className="brutal-card p-8 text-center text-sm text-[var(--ink-muted)]">
               Tool workspace unavailable.
             </div>
