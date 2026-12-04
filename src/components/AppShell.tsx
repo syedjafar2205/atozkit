@@ -222,9 +222,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/"
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-bold border transition-colors ${
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-bold border-[1.5px] transition-colors ${
             pathname === "/"
-              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-transparent"
+              ? "bg-[#222226] text-white border-[var(--border-ink)]"
               : "border-transparent hover:bg-[var(--paper-3)]"
           }`}
         >
@@ -235,9 +235,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/recent"
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-bold border transition-colors ${
+          className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-bold border-[1.5px] transition-colors ${
             pathname === "/recent"
-              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-transparent"
+              ? "bg-[#222226] text-white border-[var(--border-ink)]"
               : "border-transparent hover:bg-[var(--paper-3)]"
           }`}
         >

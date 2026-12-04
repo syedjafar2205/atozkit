@@ -49,69 +49,55 @@ export default function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-12">
-      {/* HERO */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-7 space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--border-ink)] bg-[var(--paper-2)] mono-label font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
-              ATOZ KIT WORKBENCH · ZERO UPLOADS
+      {/* RETRO NEO-BRUTAL HERO */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Headline + CTAs + Yellow Universal Dropzone */}
+        <div className="lg:col-span-6 space-y-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-2 mono-label font-bold text-[var(--ink-muted)]">
+              <span className="w-2.5 h-2.5 rounded-full border border-[var(--border-ink)] bg-[#8be26b]" />
+              ATOZ KIT · RUNS IN YOUR BROWSER
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[1.5px] border-[var(--border-ink)] shadow-[0_2px_0_0_var(--shadow-color)] mono-label text-[10px] font-bold">
+              {TOOLS.length}+ FREE TOOLS
             </span>
           </div>
 
-          <h1 className="font-extrabold text-4xl sm:text-5xl lg:text-[clamp(38px,4.8vw,58px)] leading-[1.06] tracking-tight">
-            {t.heroTitleA}{" "}
-            <span className="bg-gradient-to-r from-[#f5c84c] via-[#ffa94d] to-[#4ade80] bg-clip-text text-transparent">
-              {t.heroTitleB}
+          <h1 className="font-black text-4xl sm:text-5xl lg:text-[52px] uppercase leading-[0.96] tracking-tight">
+            EVERYTHING
+            <br />
+            YOU NEED.
+            <span className="mt-2 flex flex-wrap items-center gap-2.5 text-2xl sm:text-3xl">
+              <span>RIGHT IN YOUR</span>
+              <span className="inline-block px-2.5 py-0.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-2 border-[var(--border-ink)] shadow-[0_3px_0_0_var(--shadow-color)] -rotate-1">
+                BROWSER.
+              </span>
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-[var(--ink-muted)] max-w-2xl leading-relaxed">
-            {t.heroSubtitle}
+          <p className="text-sm sm:text-base text-[var(--ink-muted)] max-w-xl leading-relaxed">
+            Images. PDFs. Data. Code. Files.{" "}
+            <strong className="text-[var(--ink)]">All processed directly inside your browser</strong>, your files never leave this device.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setCoffeeModalOpen(true)}
+              className="px-4 py-2.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-sm brutal-btn inline-flex items-center gap-2"
+            >
+              <Coffee className="w-4 h-4" />
+              Buy me a coffee
+            </button>
             <button
               onClick={() => setSearchOpen(true)}
-              className="px-5 py-2.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-sm brutal-btn flex items-center gap-2"
+              className="px-4 py-2.5 bg-[var(--paper-2)] font-bold text-sm brutal-btn inline-flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4" />
               {t.exploreTools} {TOOLS.length} Tools
             </button>
-            <Link
-              href="/privacy"
-              className="px-5 py-2.5 bg-[var(--paper-2)] font-semibold text-sm brutal-btn"
-            >
-              {t.privacyArch}
-            </Link>
-            <button
-              onClick={() => setCoffeeModalOpen(true)}
-              className="px-4 py-2.5 bg-[var(--paper-2)] font-semibold text-sm brutal-btn inline-flex items-center gap-2"
-            >
-              <Coffee className="w-4 h-4 text-[var(--accent-yellow)]" />
-              Buy me a coffee
-            </button>
           </div>
 
-          {/* Summary Counters */}
-          <div className="grid grid-cols-3 gap-3 pt-2 max-w-md">
-            <div className="brutal-card-sm p-3.5">
-              <div className="mono-label text-[var(--ink-muted)]">Tools</div>
-              <div className="font-extrabold text-2xl mt-0.5">{TOOLS.length}</div>
-            </div>
-            <div className="brutal-card-sm p-3.5">
-              <div className="mono-label text-[var(--ink-muted)]">Categories</div>
-              <div className="font-extrabold text-2xl mt-0.5">{CATEGORIES.length}</div>
-            </div>
-            <div className="brutal-card-sm p-3.5">
-              <div className="mono-label text-[var(--ink-muted)]">Server Uploads</div>
-              <div className="font-extrabold text-2xl mt-0.5 text-[var(--accent-mint)]">0</div>
-            </div>
-          </div>
-        </div>
-
-        {/* SMART DROPZONE */}
-        <div className="lg:col-span-5">
+          {/* Yellow Diagonal-Striped Universal Dropzone */}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -124,8 +110,8 @@ export default function HomePage() {
               const file = e.dataTransfer.files?.[0];
               if (file) handleFileDrop(file);
             }}
-            className={`brutal-card striped-drop p-6 sm:p-8 flex flex-col items-center justify-center text-center min-h-[300px] transition-all ${
-              dragging ? "ring-4 ring-[var(--accent-yellow)]/40 scale-[1.01]" : ""
+            className={`relative rounded-2xl border-2 border-[var(--border-ink)] bg-[#f5df78] text-[#111111] diagonal-stripes p-6 shadow-[0_5px_0_0_var(--shadow-color)] transition-transform ${
+              dragging ? "scale-[1.01] ring-4 ring-[#111111]/20" : ""
             }`}
           >
             <input
@@ -138,28 +124,100 @@ export default function HomePage() {
                 e.target.value = "";
               }}
             />
-            <div className="w-12 h-12 rounded-2xl bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)] border border-[var(--border-strong)]/40 flex items-center justify-center mb-4">
-              <Upload className="w-6 h-6" />
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="w-14 h-14 rounded-xl bg-white border-2 border-[#111111] shadow-[0_3px_0_0_#111111] -rotate-3 flex items-center justify-center">
+                <Upload className="w-6 h-6 text-[#111111]" />
+              </div>
+              <span className="px-2.5 py-1 rounded bg-white border-[1.5px] border-[#111111] font-mono text-[10px] font-bold uppercase tracking-wider">
+                UNIVERSAL DROP
+              </span>
             </div>
-            <div className="font-bold text-lg tracking-tight">Smart File Dropzone</div>
-            <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1 max-w-xs">
-              Drop any image, PDF, JSON, CSV, ZIP, audio, or video — AtoZ Kit auto-opens the matching tool.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-5">
+            <h2 className="font-black text-2xl sm:text-3xl uppercase tracking-tight">DROP ANYTHING</h2>
+            <p className="text-sm font-medium text-[#27272a] mt-0.5">We&apos;ll figure out what it is.</p>
+            <div className="flex flex-wrap items-center gap-3 mt-5">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs brutal-btn"
+                className="px-4 py-2 rounded-lg bg-[#111111] text-white font-bold text-xs border-[1.5px] border-[#111111] shadow-[0_2px_0_0_rgba(0,0,0,0.4)] hover:brightness-110 cursor-pointer"
               >
                 Choose file
               </button>
-              <span className="px-3 py-2 rounded-lg bg-[var(--paper-2)] border border-[var(--border-ink)] mono-label">
-                Paste Ctrl V
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border-[1.5px] border-[#111111] shadow-[0_2px_0_0_#111111] font-mono text-xs font-bold">
+                Paste
+                <kbd className="px-1 py-0.5 bg-[#f3f0e8] border border-[#111111] rounded text-[10px]">Ctrl</kbd>
+                <kbd className="px-1 py-0.5 bg-[#f3f0e8] border border-[#111111] rounded text-[10px]">V</kbd>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wide ml-auto">
+                <span className="w-2 h-2 rounded-full bg-[#16a34a] border border-[#111111]" />
+                NOTHING LEAVES THIS DEVICE
               </span>
             </div>
-            <div className="mt-5 inline-flex items-center gap-1.5 mono-label text-[10px] text-[var(--accent-mint)] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
-              Processed 100% in-browser
+          </div>
+
+          {/* Editorial Stat Strip */}
+          <div className="grid grid-cols-3 border-t-[1.5px] border-[var(--border-ink)] pt-4">
+            <div className="pr-4 border-r border-[var(--border-ink)]/30">
+              <div className="mono-label text-[10px] text-[var(--ink-muted)]">TOOLS</div>
+              <div className="font-black text-2xl mt-0.5">{TOOLS.length}</div>
             </div>
+            <div className="px-4 border-r border-[var(--border-ink)]/30">
+              <div className="mono-label text-[10px] text-[var(--ink-muted)]">CATEGORIES</div>
+              <div className="font-black text-2xl mt-0.5">{CATEGORIES.length}</div>
+            </div>
+            <div className="pl-4">
+              <div className="mono-label text-[10px] text-[var(--ink-muted)]">UPLOADS</div>
+              <div className="font-black text-2xl mt-0.5 text-[var(--accent-mint)]">0</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Bento Category Directory */}
+        <div className="lg:col-span-6 space-y-3">
+          <div className="brutal-card px-4 py-2.5 flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-bold">
+              100% CLIENT-SIDE · <span className="text-[var(--ink-muted)] font-normal">Zero servers, works offline as a PWA</span>
+            </span>
+          </div>
+
+          <div className="mono-label text-[10px] font-bold text-[var(--ink-muted)] pt-1">BROWSE CATEGORIES</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {CATEGORIES.slice(0, 8).map((cat) => {
+              const count = getToolsForCategory(cat.id).length;
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/category/${cat.id}`}
+                  className="brutal-card-sm p-3.5 flex items-center justify-between gap-3 group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="w-9 h-9 rounded-lg border-[1.5px] border-[var(--border-ink)] flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
+                    >
+                      <CategoryIcon category={cat.id} className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm truncate group-hover:underline">{cat.name}</div>
+                      <div className="mono-label text-[10px] text-[var(--ink-muted)]">{count} tools</div>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[var(--ink-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[#f5df78] text-[#111111] p-4 shadow-[0_3px_0_0_var(--shadow-color)] flex items-center justify-between gap-3">
+            <div>
+              <div className="mono-label text-[10px] font-bold opacity-80">CREATED &amp; DEVELOPED BY</div>
+              <div className="font-black text-xl tracking-tight">@syed_Jafar</div>
+              <div className="text-xs font-medium opacity-80 mt-0.5">All {TOOLS.length} tools free forever · No sign-up</div>
+            </div>
+            <button
+              onClick={() => setCoffeeModalOpen(true)}
+              className="px-3.5 py-2 rounded-lg bg-[#111111] text-white font-bold text-xs shrink-0 cursor-pointer hover:brightness-110"
+            >
+              Support ♥
+            </button>
           </div>
         </div>
       </section>
