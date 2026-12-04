@@ -188,3 +188,36 @@ select:focus-visible {
   background: var(--border-ink);
   border-radius: 999px;
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html:has(.print-sheet),
+  body:has(.print-sheet) {
+    height: auto !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+  body:has(.print-sheet) * {
+    visibility: hidden !important;
+  }
+  body:has(.print-sheet) .print-sheet,
+  body:has(.print-sheet) .print-sheet * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body:has(.print-sheet) .print-sheet {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

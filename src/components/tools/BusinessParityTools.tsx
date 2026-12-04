@@ -337,7 +337,7 @@ function BusinessDocTool({ slug, onStatus }: ToolProps) {
           <div className="px-3 py-1.5 border-b border-[var(--border-ink)]/40 bg-[var(--paper-3)] mono-label text-[10px] font-bold text-[var(--ink-muted)]">
             PREVIEW
           </div>
-          <div className="p-5 sm:p-6 bg-white text-[#111111] space-y-5 min-h-[480px]">
+          <div className="print-sheet p-5 sm:p-6 bg-white text-[#111111] space-y-5 min-h-[480px]">
             <div className="flex justify-between items-start gap-4 border-b-2 border-[#111111] pb-4">
               <div className="font-black text-2xl sm:text-3xl tracking-tight">{cfg.title}</div>
               <div className="text-right text-[11px] leading-snug">
