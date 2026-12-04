@@ -18,7 +18,9 @@ test("all catalog slugs have tool implementations", () => {
 
   for (const slug of slugs) {
     assert.ok(
-      toolCode.includes(`case "${slug}"`),
+      toolCode.includes(`case "${slug}"`) ||
+        toolCode.includes(`"${slug}":`) ||
+        toolCode.includes(`=== "${slug}"`),
       `Missing renderer case for slug: ${slug}`
     );
   }
