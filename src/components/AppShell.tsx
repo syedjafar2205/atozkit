@@ -216,9 +216,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/"
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex items-center gap-2.5 px-3 py-2 text-sm font-bold border-2 ${
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-bold border transition-colors ${
             pathname === "/"
-              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-transparent"
               : "border-transparent hover:bg-[var(--paper-3)]"
           }`}
         >
@@ -229,9 +229,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/recent"
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex items-center justify-between px-3 py-2 text-sm font-bold border-2 ${
+          className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-bold border transition-colors ${
             pathname === "/recent"
-              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-transparent"
               : "border-transparent hover:bg-[var(--paper-3)]"
           }`}
         >
@@ -247,9 +247,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/favorites"
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex items-center justify-between px-3 py-2 text-sm font-bold border-2 ${
+          className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-bold border transition-colors ${
             pathname === "/favorites"
-              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-[var(--border-ink)]"
+              ? "bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] border-transparent"
               : "border-transparent hover:bg-[var(--paper-3)]"
           }`}
         >
@@ -281,20 +281,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={cat.id}
                       href={`/category/${cat.id}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3 py-1.5 text-sm border-2 ${
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border transition-colors ${
                         active
-                          ? "bg-[var(--paper-3)] border-[var(--border-ink)] font-bold"
+                          ? "bg-[var(--paper-3)] border-[var(--border-strong)] font-bold"
                           : "border-transparent hover:bg-[var(--paper-3)]"
                       }`}
                     >
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className="w-2.5 h-2.5 border border-[var(--border-ink)] shrink-0"
-                          style={{ backgroundColor: cat.badgeColor }}
-                        />
-                        <span>{cat.name}</span>
+                          className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
+                        >
+                          <CategoryIcon category={cat.id} className="w-3 h-3" />
+                        </span>
+                        <span className="truncate">{cat.name}</span>
                       </span>
-                      <span className="mono-label text-[10px] text-[var(--ink-muted)]">{count}</span>
+                      <span className="flex items-center gap-1.5 mono-label text-[10px] text-[var(--ink-muted)] shrink-0">
+                        <span>{count}</span>
+                        <ChevronRight className="w-3 h-3 opacity-60" />
+                      </span>
                     </Link>
                   );
                 })}
@@ -394,23 +399,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ? `TOOL · ${pathname.replace("/tools/", "").toUpperCase()}`
                 : pathname.replace("/", "").toUpperCase()}
             </span>
-            <div className="hidden lg:flex items-center gap-2 text-xs text-[var(--ink-muted)] ml-3">
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)] hover:text-[var(--ink)]"
-              >
-                <span className="mono-label">Ctrl K</span> search
-              </button>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)] hover:text-[var(--ink)]"
-              >
-                <span className="mono-label">Ctrl O</span> open a file
-              </button>
-              <span className="px-2 py-0.5 bg-[var(--paper-2)] border border-[var(--border-ink)]">
-                <span className="mono-label">Ctrl V</span> paste
-              </span>
-            </div>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hidden lg:inline-flex items-center gap-3 px-3 py-1 rounded-lg bg-[var(--paper-2)] border border-[var(--border-ink)] hover:border-[var(--border-strong)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] ml-2 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Search {TOOLS.length} tools...</span>
+              <kbd className="mono-label text-[10px] px-1.5 py-0.5 rounded bg-[var(--paper-3)] border border-[var(--border-ink)]">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
