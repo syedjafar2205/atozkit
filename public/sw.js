@@ -1,4 +1,4 @@
-const CACHE_NAME = "atozkit-v2";
+const CACHE_NAME = "atozkit-v3";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
