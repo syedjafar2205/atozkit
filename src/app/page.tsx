@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload, ArrowRight, ShieldCheck, Star, Clock, Sparkles } from "lucide-react";
+import { Upload, ArrowRight, ShieldCheck, Star, Clock, Sparkles, Coffee } from "lucide-react";
 import { CATEGORIES, TOOLS, getToolsForCategory, getTool, getCategory } from "@/data/catalog";
 import { UI_STRINGS } from "@/data/i18n";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -13,7 +13,7 @@ import { detectBestToolForFile, formatBytes } from "@/lib/fileUtils";
 
 export default function HomePage() {
   const router = useRouter();
-  const { favorites, recentFiles, setPendingFile, setSearchOpen, lang } = useWorkspace();
+  const { favorites, recentFiles, setPendingFile, setSearchOpen, setCoffeeModalOpen, lang } = useWorkspace();
   const t = UI_STRINGS[lang];
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +84,13 @@ export default function HomePage() {
             >
               {t.privacyArch}
             </Link>
+            <button
+              onClick={() => setCoffeeModalOpen(true)}
+              className="px-4 py-2.5 bg-[var(--paper-2)] font-semibold text-sm brutal-btn inline-flex items-center gap-2"
+            >
+              <Coffee className="w-4 h-4 text-[var(--accent-yellow)]" />
+              Buy me a coffee
+            </button>
           </div>
 
           {/* Summary Counters */}

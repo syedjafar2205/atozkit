@@ -30,6 +30,8 @@ interface WorkspaceContextValue {
   setSearchOpen: (v: boolean) => void;
   localModalOpen: boolean;
   setLocalModalOpen: (v: boolean) => void;
+  coffeeModalOpen: boolean;
+  setCoffeeModalOpen: (v: boolean) => void;
   pendingFile: File | null;
   setPendingFile: (f: File | null) => void;
   pendingText: string | null;
@@ -52,6 +54,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [localModalOpen, setLocalModalOpen] = useState(false);
+  const [coffeeModalOpen, setCoffeeModalOpen] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingText, setPendingText] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -164,6 +167,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setSearchOpen,
         localModalOpen,
         setLocalModalOpen,
+        coffeeModalOpen,
+        setCoffeeModalOpen,
         pendingFile,
         setPendingFile,
         pendingText,

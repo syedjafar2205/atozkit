@@ -19,7 +19,10 @@ import {
   Menu,
   X,
   ArrowRight,
+  Coffee,
+  Copy,
 } from "lucide-react";
+import QRCode from "qrcode";
 import { CATEGORIES, TOOLS, getToolsForCategory } from "@/data/catalog";
 import { LANGUAGES, LangCode, UI_STRINGS } from "@/data/i18n";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -40,6 +43,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSearchOpen,
     localModalOpen,
     setLocalModalOpen,
+    coffeeModalOpen,
+    setCoffeeModalOpen,
+    showToast,
     recentTools,
     favorites,
     recentFiles,
@@ -55,8 +61,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [upiQr, setUpiQr] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (coffeeModalOpen && !upiQr) {
+      QRCode.toDataURL("upi://pay?pa=syed2205@ybl&pn=AtoZ%20Kit&cu=INR", {
+        width: 220,
+        margin: 2,
+      })
+        .then(setUpiQr)
+        .catch(() => {});
+    }
+  }, [coffeeModalOpen, upiQr]);
 
   // Global keyboard shortcuts: Ctrl+K (search), Ctrl+O (open file), Ctrl+V (paste on non-input)
   useEffect(() => {
@@ -288,6 +306,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Footer Links */}
       <div className="p-2 border-t-2 border-[var(--border-ink)] space-y-1">
+        <button
+          onClick={() => {
+            setCoffeeModalOpen(true);
+            setMobileMenuOpen(false);
+          }}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn"
+        >
+          <Coffee className="w-4 h-4 shrink-0" />
+          {!sidebarCollapsed && <span>Buy me a coffee</span>}
+        </button>
         <Link
           href="/privacy"
           onClick={() => setMobileMenuOpen(false)}
@@ -433,6 +461,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <p className="text-xs text-[var(--ink-muted)] mt-1">
                 {TOOLS.length} client-side tools across {CATEGORIES.length} categories · Offline-ready browser processing.
               </p>
+              <button
+                onClick={() => setCoffeeModalOpen(true)}
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs brutal-btn"
+              >
+                <Coffee className="w-3.5 h-3.5" />
+                Buy me a coffee (if you like it)
+              </button>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold">
               {CATEGORIES.map((c) => (
@@ -626,6 +661,59 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               Got it
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Buy Me a Coffee (UPI) Modal */}
+      {coffeeModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setCoffeeModalOpen(false)}
+        >
+          <div className="w-full max-w-sm brutal-card modal-enter p-6 text-center space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] mono-label font-bold">
+                <Coffee className="w-3.5 h-3.5" />
+                SUPPORT ATOZ KIT
+              </span>
+              <button onClick={() => setCoffeeModalOpen(false)} className="p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <h3 className="font-extrabold text-xl tracking-tight">Buy me a coffee</h3>
+              <p className="text-xs text-[var(--ink-muted)] mt-1">
+                If you like AtoZ Kit, scan the QR code or use the UPI ID below to support development.
+              </p>
+            </div>
+            {upiQr && (
+              <div className="flex justify-center">
+                <img
+                  src={upiQr}
+                  alt="UPI QR Code for syed2205@ybl"
+                  className="w-44 h-44 rounded-xl border border-[var(--border-ink)] bg-white p-1"
+                />
+              </div>
+            )}
+            <div className="p-2.5 rounded-lg bg-[var(--paper)] border border-[var(--border-ink)] flex items-center justify-between gap-2">
+              <span className="font-mono text-sm font-bold truncate">syed2205@ybl</span>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText("syed2205@ybl");
+                  showToast("Copied UPI ID: syed2205@ybl");
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--paper-3)] border border-[var(--border-ink)] mono-label text-[10px] font-bold"
+              >
+                <Copy className="w-3 h-3" /> Copy
+              </button>
+            </div>
+            <a
+              href="upi://pay?pa=syed2205@ybl&pn=AtoZ%20Kit&cu=INR"
+              className="block w-full py-2.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] font-bold text-xs uppercase brutal-btn"
+            >
+              Open UPI App
+            </a>
           </div>
         </div>
       )}
