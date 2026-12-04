@@ -61,7 +61,7 @@ export default function HomePage() {
 
           <h1 className="font-extrabold text-4xl sm:text-5xl lg:text-[clamp(38px,4.8vw,58px)] leading-[1.06] tracking-tight">
             {t.heroTitleA}{" "}
-            <span className="bg-gradient-to-r from-[#38bdf8] via-[#818cf8] to-[#34d399] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#f5c84c] via-[#ffa94d] to-[#4ade80] bg-clip-text text-transparent">
               {t.heroTitleB}
             </span>
           </h1>

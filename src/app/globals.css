@@ -2,20 +2,20 @@
 
 :root,
 [data-theme="dark"] {
-  --paper: #090d16;
-  --paper-2: #101726;
-  --paper-3: #182235;
-  --ink: #f1f5f9;
-  --ink-muted: #94a3b8;
-  --border-ink: #24324b;
-  --border-strong: #38bdf8;
-  --shadow-color: rgba(2, 6, 23, 0.6);
-  --accent-yellow: #38bdf8;
-  --accent-yellow-ink: #041e2f;
-  --accent-secondary: #a78bfa;
-  --accent-mint: #34d399;
-  --accent-mint-bg: rgba(52, 211, 153, 0.14);
-  --drop-bg: radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.08) 55%, transparent);
+  --paper: #0e0e11;
+  --paper-2: #17171c;
+  --paper-3: #222229;
+  --ink: #f5f4f0;
+  --ink-muted: #a1a1aa;
+  --border-ink: #303038;
+  --border-strong: #f5c84c;
+  --shadow-color: rgba(0, 0, 0, 0.72);
+  --accent-yellow: #f5c84c;
+  --accent-yellow-ink: #111111;
+  --accent-secondary: #c49bff;
+  --accent-mint: #4ade80;
+  --accent-mint-bg: rgba(74, 222, 128, 0.14);
+  --drop-bg: radial-gradient(circle at top right, rgba(245, 200, 76, 0.12), rgba(74, 222, 128, 0.06) 55%, transparent);
   --sidebar-width: 256px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
