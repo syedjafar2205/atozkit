@@ -38,6 +38,26 @@ function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function useImagePaste(onFile: (f: File) => void) {
+  useEffect(() => {
+    const handler = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const it of Array.from(items)) {
+        if (it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) {
+            onFile(f);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", handler);
+    return () => window.removeEventListener("paste", handler);
+  }, [onFile]);
+}
+
 // ============================================================================
 // 1. PHOTO EDITOR PRO (Left Tool Rail + Center Zoom Canvas + Right Light/Color/Detail)
 // ============================================================================
@@ -103,9 +123,13 @@ function PhotoEditorStudio({ onStatus, initialFile }: ToolProps) {
     im.src = URL.createObjectURL(f);
   };
 
+  useImagePaste(loadFile);
+
   useEffect(() => {
     if (initialFile) loadFile(initialFile);
   }, [initialFile]);
+
+  useImagePaste(loadFile);
 
   const commitAdj = (next: PhotoAdjust) => {
     setAdj(next);
@@ -429,9 +453,13 @@ function ScreenshotStudioPro({ onStatus, initialFile }: ToolProps) {
     im.src = URL.createObjectURL(f);
   };
 
+  useImagePaste(loadFile);
+
   useEffect(() => {
     if (initialFile) loadFile(initialFile);
   }, [initialFile]);
+
+  useImagePaste(loadFile);
 
   useEffect(() => {
     if (!img || !canvasRef.current) return;
@@ -645,6 +673,8 @@ function ImageCompressStudio({ onStatus, initialFile }: ToolProps) {
     if (initialFile) setFile(initialFile);
   }, [initialFile]);
 
+  useImagePaste(setFile);
+
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -764,6 +794,298 @@ function ImageCompressStudio({ onStatus, initialFile }: ToolProps) {
   );
 }
 
+// ============================================================================
+// 4. IMAGE EFFECTS STUDIO (21 Effects + Hold for Original + Strength + Ctrl+V)
+// ============================================================================
+const EFFECT_LIST: [string, string][] = [
+  ["grayscale-image", "Grayscale"],
+  ["sepia-filter", "Sepia"],
+  ["invert-image", "Invert"],
+  ["duotone-generator", "Duotone"],
+  ["posterize-image", "Posterize"],
+  ["threshold-image", "Threshold (B&W)"],
+  ["emboss-image", "Emboss"],
+  ["edge-detection", "Edge detection"],
+  ["photo-to-sketch", "Pencil sketch"],
+  ["halftone-generator", "Halftone dots"],
+  ["image-pixelate", "Pixelate"],
+  ["colorize-image", "Colorize"],
+  ["vignette-effect", "Vignette"],
+  ["film-grain", "Film grain"],
+  ["gamma-correction", "Gamma"],
+  ["sharpen-image", "Sharpen"],
+  ["blur-image", "Blur"],
+  ["solarize-image", "Solarize"],
+  ["image-effects", "Brightness & contrast"],
+  ["hue-shift", "Hue shift"],
+  ["image-color-blindness", "Warm / cool"],
+];
+
+const EFFECT_ALIASES: Record<string, string> = {
+  "image-filters": "grayscale-image",
+  "pixel-art-maker": "image-pixelate",
+};
+
+function ImageEffectsStudio({ slug, onStatus, initialFile }: ToolProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [effect, setEffect] = useState<string>(EFFECT_ALIASES[slug] || slug);
+  const [strength, setStrength] = useState(100);
+  const [holdOriginal, setHoldOriginal] = useState(false);
+  const [exportFmt, setExportFmt] = useState<"image/png" | "image/jpeg" | "image/webp">("image/png");
+
+  useEffect(() => {
+    setEffect(EFFECT_ALIASES[slug] || slug);
+  }, [slug]);
+
+  const loadFile = (f: File) => {
+    const im = new Image();
+    im.onload = () => {
+      setImg(im);
+      onStatus(`${im.width} × ${im.height} · ${EFFECT_LIST.find(([id]) => id === effect)?.[1] || "Effect"}`);
+    };
+    im.src = URL.createObjectURL(f);
+  };
+
+  useImagePaste(loadFile);
+
+  useEffect(() => {
+    if (initialFile) loadFile(initialFile);
+  }, [initialFile]);
+
+  useImagePaste(loadFile);
+
+  useEffect(() => {
+    if (!img || !canvasRef.current) return;
+    const c = canvasRef.current;
+    const w = Math.min(1100, img.width);
+    const h = Math.round((w * img.height) / img.width);
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, w, h);
+    if (holdOriginal || strength === 0) return;
+
+    const alpha = strength / 100;
+    if (effect === "blur-image") {
+      ctx.filter = `blur(${Math.round(alpha * 10)}px)`;
+      ctx.drawImage(img, 0, 0, w, h);
+      ctx.filter = "none";
+      return;
+    }
+
+    if (effect === "image-pixelate") {
+      const sz = Math.max(2, Math.round(alpha * 22));
+      const tmp = document.createElement("canvas");
+      tmp.width = Math.max(1, Math.floor(w / sz));
+      tmp.height = Math.max(1, Math.floor(h / sz));
+      tmp.getContext("2d")!.drawImage(img, 0, 0, tmp.width, tmp.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(tmp, 0, 0, w, h);
+      return;
+    }
+
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const orig = new Uint8ClampedArray(d);
+
+    if (["emboss-image", "edge-detection", "sharpen-image", "photo-to-sketch"].includes(effect)) {
+      const k =
+        effect === "sharpen-image"
+          ? [0, -1, 0, -1, 5, -1, 0, -1, 0]
+          : effect === "emboss-image"
+          ? [-2, -1, 0, -1, 1, 1, 0, 1, 2]
+          : [-1, -1, -1, -1, 8, -1, -1, -1, -1];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          for (let ch = 0; ch < 3; ch++) {
+            let sum = 0;
+            for (let ky = -1; ky <= 1; ky++) {
+              for (let kx = -1; kx <= 1; kx++) {
+                sum += orig[((y + ky) * w + (x + kx)) * 4 + ch] * k[(ky + 1) * 3 + (kx + 1)];
+              }
+            }
+            const idx = (y * w + x) * 4 + ch;
+            const target = effect === "photo-to-sketch" ? 255 - Math.min(255, Math.max(0, sum)) : Math.min(255, Math.max(0, sum));
+            d[idx] = Math.round(orig[idx] * (1 - alpha) + target * alpha);
+          }
+          if (effect === "photo-to-sketch") {
+            const idx = (y * w + x) * 4;
+            const g = Math.round(0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2]);
+            d[idx] = d[idx + 1] = d[idx + 2] = Math.round(orig[idx] * (1 - alpha) + g * alpha);
+          }
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+      return;
+    }
+
+    for (let i = 0; i < d.length; i += 4) {
+      let r = orig[i], g = orig[i + 1], b = orig[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (effect === "grayscale-image") {
+        r = g = b = lum;
+      } else if (effect === "sepia-filter") {
+        r = Math.min(255, orig[i] * 0.393 + orig[i + 1] * 0.769 + orig[i + 2] * 0.189);
+        g = Math.min(255, orig[i] * 0.349 + orig[i + 1] * 0.686 + orig[i + 2] * 0.168);
+        b = Math.min(255, orig[i] * 0.272 + orig[i + 1] * 0.534 + orig[i + 2] * 0.131);
+      } else if (effect === "invert-image") {
+        r = 255 - r; g = 255 - g; b = 255 - b;
+      } else if (effect === "duotone-generator") {
+        const t = lum / 255;
+        r = 20 + t * 235; g = 20 + t * 120; b = 60 + t * 60;
+      } else if (effect === "posterize-image") {
+        const step = 255 / 3;
+        r = Math.round(r / step) * step; g = Math.round(g / step) * step; b = Math.round(b / step) * step;
+      } else if (effect === "threshold-image") {
+        r = g = b = lum >= 128 ? 255 : 0;
+      } else if (effect === "colorize-image") {
+        r = r * 0.6 + 255 * 0.4; g = g * 0.6 + 107 * 0.4; b = b * 0.6 + 53 * 0.4;
+      } else if (effect === "film-grain") {
+        const n = (Math.random() - 0.5) * 60;
+        r += n; g += n; b += n;
+      } else if (effect === "gamma-correction") {
+        r = 255 * Math.pow(r / 255, 0.65); g = 255 * Math.pow(g / 255, 0.65); b = 255 * Math.pow(b / 255, 0.65);
+      } else if (effect === "solarize-image") {
+        if (r > 128) r = 255 - r; if (g > 128) g = 255 - g; if (b > 128) b = 255 - b;
+      } else if (effect === "image-effects") {
+        r = Math.min(255, Math.max(0, (r - 128) * 1.25 + 138));
+        g = Math.min(255, Math.max(0, (g - 128) * 1.25 + 138));
+        b = Math.min(255, Math.max(0, (b - 128) * 1.25 + 138));
+      } else if (effect === "hue-shift") {
+        const nr = g, ng = b, nb = r;
+        r = nr; g = ng; b = nb;
+      } else if (effect === "image-color-blindness") {
+        r = Math.min(255, r + 24); b = Math.max(0, b - 20);
+      }
+      d[i] = Math.round(orig[i] * (1 - alpha) + r * alpha);
+      d[i + 1] = Math.round(orig[i + 1] * (1 - alpha) + g * alpha);
+      d[i + 2] = Math.round(orig[i + 2] * (1 - alpha) + b * alpha);
+    }
+    ctx.putImageData(id, 0, 0);
+
+    if (effect === "vignette-effect") {
+      const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, `rgba(0,0,0,${0.78 * alpha})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (effect === "halftone-generator") {
+      const step = 10;
+      const snap = ctx.getImageData(0, 0, w, h).data;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#111111";
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          const lum = (0.299 * snap[i] + 0.587 * snap[i + 1] + 0.114 * snap[i + 2]) / 255;
+          ctx.beginPath();
+          ctx.arc(x + step / 2, y + step / 2, ((1 - lum) * step) / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }, [img, effect, strength, holdOriginal]);
+
+  const ext = exportFmt === "image/jpeg" ? "jpg" : exportFmt === "image/webp" ? "webp" : "png";
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <label className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <Upload className="w-3.5 h-3.5" /> {img ? "New image" : "Open image"}
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+        </label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={!img}
+            onMouseDown={() => setHoldOriginal(true)}
+            onMouseUp={() => setHoldOriginal(false)}
+            onMouseLeave={() => setHoldOriginal(false)}
+            onTouchStart={() => setHoldOriginal(true)}
+            onTouchEnd={() => setHoldOriginal(false)}
+            className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold disabled:opacity-40"
+          >
+            Hold for original
+          </button>
+          <button
+            type="button"
+            disabled={!img}
+            onClick={() => canvasRef.current?.toBlob((b) => { if (b) { downloadBlob(b, `${effect}.${ext}`); onStatus(`Exported ${ext.toUpperCase()}`); } }, exportFmt, 0.92)}
+            className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5" /> Export
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch min-h-[520px]">
+        <div className="lg:col-span-8 brutal-card bg-[#1a1b20] flex items-center justify-center p-6 overflow-hidden">
+          {!img ? (
+            <label className="flex flex-col items-center justify-center p-10 border-2 border-dashed border-white/25 rounded-2xl cursor-pointer text-white/85 hover:border-[var(--accent-yellow)] text-center">
+              <Upload className="w-8 h-8 mb-3" />
+              <span className="font-black text-lg uppercase tracking-tight">DROP AN IMAGE</span>
+              <span className="text-xs text-white/60 mt-1">Effects run on this device in your browser</span>
+              <div className="mt-4 flex items-center gap-2">
+                <span className="px-3 py-1.5 rounded-lg bg-white text-[#111] font-bold text-xs">Choose file</span>
+                <span className="text-xs text-white/70">or paste <kbd className="px-1.5 py-0.5 rounded bg-white/15 border border-white/25 font-mono">Ctrl V</kbd></span>
+              </div>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+            </label>
+          ) : (
+            <canvas ref={canvasRef} className="max-w-full max-h-[460px] object-contain rounded-lg shadow-2xl" />
+          )}
+        </div>
+
+        <div className="lg:col-span-4 brutal-card p-4 space-y-4 text-xs overflow-y-auto max-h-[560px]">
+          <div className="space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">EFFECT</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {EFFECT_LIST.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setEffect(id)}
+                  className={`px-2.5 py-2 rounded-lg border-[1.5px] text-left font-bold transition-colors ${
+                    effect === id
+                      ? "bg-[#222226] text-white border-[var(--border-ink)]"
+                      : "bg-[var(--paper)] border-[var(--border-ink)]/60 hover:bg-[var(--paper-3)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">ADJUST</div>
+            <label className="block font-semibold">
+              <div className="flex justify-between mb-1">
+                <span>Strength</span>
+                <span className="font-mono">{strength}%</span>
+              </div>
+              <input type="range" min={0} max={100} value={strength} onChange={(e) => setStrength(Number(e.target.value))} className="w-full accent-[var(--accent-yellow)]" />
+            </label>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--border-ink)]/40 space-y-2">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">EXPORT</div>
+            <div className="grid grid-cols-3 gap-1">
+              {([["image/png", "PNG"], ["image/jpeg", "JPEG"], ["image/webp", "WebP"]] as const).map(([m, label]) => (
+                <button key={m} type="button" onClick={() => setExportFmt(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${exportFmt === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ImageStudiosProRenderer(props: ToolProps) {
   switch (props.slug) {
     case "photo-editor":
@@ -772,6 +1094,30 @@ export function ImageStudiosProRenderer(props: ToolProps) {
       return <ScreenshotStudioPro {...props} />;
     case "image-compress":
       return <ImageCompressStudio {...props} />;
+    case "image-filters":
+    case "image-effects":
+    case "grayscale-image":
+    case "sepia-filter":
+    case "invert-image":
+    case "duotone-generator":
+    case "posterize-image":
+    case "threshold-image":
+    case "emboss-image":
+    case "edge-detection":
+    case "photo-to-sketch":
+    case "halftone-generator":
+    case "pixel-art-maker":
+    case "image-pixelate":
+    case "colorize-image":
+    case "vignette-effect":
+    case "film-grain":
+    case "blur-image":
+    case "sharpen-image":
+    case "gamma-correction":
+    case "hue-shift":
+    case "solarize-image":
+    case "image-color-blindness":
+      return <ImageEffectsStudio {...props} />;
     default:
       return null;
   }
