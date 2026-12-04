@@ -24,6 +24,7 @@ import { MediaParityRenderer } from "@/components/tools/MediaParityTools";
 import { TextParityRenderer } from "@/components/tools/TextParityTools";
 import { PdfParityRenderer } from "@/components/tools/PdfParityTools";
 import { ImagesParityRenderer } from "@/components/tools/ImagesParityTools";
+import { UtilitiesParityRenderer } from "@/components/tools/UtilitiesParityTools";
 
 export default function ToolPage() {
   const params = useParams<{ slug: string }>();
@@ -158,7 +159,8 @@ export default function ToolPage() {
           MediaParityRenderer(rendererProps) ||
           TextParityRenderer(rendererProps) ||
           PdfParityRenderer(rendererProps) ||
-          ImagesParityRenderer(rendererProps) || (
+          ImagesParityRenderer(rendererProps) ||
+          UtilitiesParityRenderer(rendererProps) || (
             <div className="brutal-card p-8 text-center text-sm text-[var(--ink-muted)]">
               Tool workspace unavailable.
             </div>

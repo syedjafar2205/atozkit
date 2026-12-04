@@ -1,6 +1,6 @@
 # AtoZ Kit
 
-**434 private, offline-ready client-side browser tools** across **12 categories**—zero server uploads, zero accounts, and installable as a PWA on desktop and mobile.
+**500 private, offline-ready client-side browser tools** across **12 categories**—zero server uploads, zero accounts, and installable as a PWA on desktop and mobile.
 
 Live App: [atozkit-seven.vercel.app](https://atozkit-seven.vercel.app)
 
