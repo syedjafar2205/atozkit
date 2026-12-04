@@ -395,6 +395,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Settings className="w-4 h-4 shrink-0" />
           {!sidebarCollapsed && <span>Settings</span>}
         </Link>
+        {!sidebarCollapsed && (
+          <div className="mt-1 px-3 py-2 rounded-lg bg-[var(--paper-3)] border border-[var(--border-ink)] flex items-center justify-between gap-2">
+            <span className="mono-label text-[10px] text-[var(--ink-muted)]">Developed by</span>
+            <span className="font-mono text-[11px] font-bold text-[var(--accent-yellow)]">@syed_Jafar</span>
+          </div>
+        )}
       </div>
     </div>
   );
