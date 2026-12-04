@@ -282,21 +282,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   const previewTools = catTools.slice(0, 4);
                   return (
                     <div key={cat.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedCats((prev) => ({
-                            ...prev,
-                            [cat.id]: !prev[cat.id],
-                          }))
-                        }
+                      <div
                         className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm border transition-colors ${
                           active || isOpen
                             ? "bg-[var(--paper-3)] border-[var(--border-strong)] font-bold"
                             : "border-transparent hover:bg-[var(--paper-3)]"
                         }`}
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
+                        <Link
+                          href={`/category/${cat.id}`}
+                          onClick={() => {
+                            setExpandedCats((prev) => ({ ...prev, [cat.id]: true }));
+                            setMobileMenuOpen(false);
+                          }}
+                          className="flex items-center gap-2.5 min-w-0 flex-1"
+                        >
                           <span
                             className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
                             style={{ backgroundColor: cat.badgeColor, color: cat.badgeText }}
@@ -304,16 +304,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             <CategoryIcon category={cat.id} className="w-3 h-3" />
                           </span>
                           <span className="truncate">{cat.name}</span>
-                        </span>
-                        <span className="flex items-center gap-1.5 mono-label text-[10px] text-[var(--ink-muted)] shrink-0">
+                        </Link>
+                        <button
+                          type="button"
+                          aria-label={`Toggle ${cat.name} tools`}
+                          onClick={() =>
+                            setExpandedCats((prev) => ({
+                              ...prev,
+                              [cat.id]: !prev[cat.id],
+                            }))
+                          }
+                          className="flex items-center gap-1.5 mono-label text-[10px] text-[var(--ink-muted)] shrink-0 pl-2 py-0.5 hover:text-[var(--ink)]"
+                        >
                           <span>{count}</span>
                           {isOpen ? (
                             <ChevronDown className="w-3.5 h-3.5" />
                           ) : (
                             <ChevronRight className="w-3.5 h-3.5 opacity-60" />
                           )}
-                        </span>
-                      </button>
+                        </button>
+                      </div>
 
                       {isOpen && (
                         <div className="ml-4 pl-3 mt-1 mb-2 border-l border-[var(--border-ink)] space-y-0.5">
