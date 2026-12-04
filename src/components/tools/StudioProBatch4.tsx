@@ -742,13 +742,131 @@ function RedactPixelateStudioPro({ onStatus, initialFile }: ToolProps) {
   );
 }
 
+// ============================================================================
+// 8. IMAGE RESIZER STUDIO PRO (Pixels / Percent + Presets 4K/1080p/OG/Avatar)
+// ============================================================================
+function ImageResizerStudioPro({ onStatus, initialFile }: ToolProps) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [url, setUrl] = useState("");
+  const [mode, setMode] = useState<"px" | "pct">("px");
+  const [w, setW] = useState(1200);
+  const [h, setH] = useState(800);
+  const [lock, setLock] = useState(true);
+  const [fmt, setFmt] = useState<"image/png" | "image/jpeg" | "image/webp">("image/png");
+  const [quality, setQuality] = useState(90);
+
+  const loadFile = (f: File) => {
+    const u = URL.createObjectURL(f);
+    setUrl(u);
+    const im = new Image();
+    im.onload = () => {
+      setImg(im); setW(im.width); setH(im.height);
+      onStatus(`Loaded ${f.name} (${im.width}×${im.height})`);
+    };
+    im.src = u;
+  };
+  usePasteImage(loadFile);
+  useEffect(() => { if (initialFile) loadFile(initialFile); }, [initialFile]);
+
+  const setWidth = (nw: number) => {
+    setW(nw);
+    if (lock && img) setH(Math.max(1, Math.round((nw * img.height) / img.width)));
+  };
+  const setHeight = (nh: number) => {
+    setH(nh);
+    if (lock && img) setW(Math.max(1, Math.round((nh * img.width) / img.height)));
+  };
+
+  const downloadResized = () => {
+    if (!img) return;
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, w); c.height = Math.max(1, h);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob((b) => {
+      if (b) {
+        downloadBlob(b, `resized-${c.width}x${c.height}.${fmt === "image/jpeg" ? "jpg" : fmt === "image/webp" ? "webp" : "png"}`);
+        onStatus(`Downloaded ${c.width}×${c.height} (${formatBytes(b.size)})`);
+      }
+    }, fmt, quality / 100);
+  };
+
+  const presets: [string, number, number][] = [
+    ["4K", 3840, 2160], ["1080p", 1920, 1080], ["720p", 1280, 720], ["Square", 1080, 1080],
+    ["Portrait 4:5", 1080, 1350], ["Story 9:16", 1080, 1920], ["OG image", 1200, 630], ["Avatar", 512, 512],
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="brutal-card px-4 py-2.5 flex items-center justify-between">
+        <button type="button" onClick={() => { setImg(null); setUrl(""); }} className="px-3 py-1.5 bg-[var(--paper)] brutal-btn text-xs font-bold">Close</button>
+        <button type="button" disabled={!img} onClick={downloadResized} className="px-3.5 py-1.5 bg-[var(--accent-yellow)] text-[var(--accent-yellow-ink)] brutal-btn text-xs font-bold disabled:opacity-40">Download</button>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[460px]">
+        <div className="lg:col-span-8 brutal-card bg-[#1a1b20] flex items-center justify-center p-6">
+          {!url ? (
+            <label className="flex flex-col items-center justify-center p-10 border-2 border-dashed border-white/25 rounded-2xl cursor-pointer text-white/80">
+              <Upload className="w-8 h-8 mb-3" />
+              <span className="font-bold text-sm">Drop, choose, or paste (Ctrl+V) an image to resize</span>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+            </label>
+          ) : (
+            <img src={url} alt="Resize preview" className="max-w-full max-h-[420px] object-contain" />
+          )}
+        </div>
+        <div className="lg:col-span-4 brutal-card p-4 space-y-4 text-xs">
+          <div className="grid grid-cols-2 gap-1">
+            <button type="button" onClick={() => setMode("px")} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${mode === "px" ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>Pixels</button>
+            <button type="button" onClick={() => setMode("pct")} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${mode === "pct" ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>Percent</button>
+          </div>
+          {mode === "px" ? (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="font-semibold">Width (px)<input type="number" min={1} value={w} onChange={(e) => setWidth(Number(e.target.value))} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
+              <label className="font-semibold">Height (px)<input type="number" min={1} value={h} onChange={(e) => setHeight(Number(e.target.value))} className="mt-1 w-full p-1.5 rounded border border-[var(--border-ink)] bg-[var(--paper)] font-mono" /></label>
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-1">
+              {[25, 50, 75, 100].map((pct) => (
+                <button key={pct} type="button" disabled={!img} onClick={() => { if (img) { setW(Math.round((img.width * pct) / 100)); setH(Math.round((img.height * pct) / 100)); } }} className="py-1.5 rounded border border-[var(--border-ink)] font-mono font-bold bg-[var(--paper)]">{pct === 100 ? "Orig" : `${pct}%`}</button>
+              ))}
+            </div>
+          )}
+          <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock aspect ratio</label>
+          <div className="space-y-1.5 pt-2 border-t border-[var(--border-ink)]/40">
+            <div className="mono-label font-bold text-[var(--ink-muted)]">PRESETS</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {presets.map(([label, pw, ph]) => (
+                <button key={label} type="button" onClick={() => { setW(pw); setH(ph); }} className="p-2 rounded border border-[var(--border-ink)] bg-[var(--paper)] text-left">
+                  <div className="font-bold">{label}</div>
+                  <div className="font-mono text-[10px] text-[var(--ink-muted)]">{pw}×{ph}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2 pt-2 border-t border-[var(--border-ink)]/40">
+            <div className="grid grid-cols-3 gap-1">
+              {([["image/png", "PNG"], ["image/jpeg", "JPEG"], ["image/webp", "WebP"]] as const).map(([m, l]) => (
+                <button key={m} type="button" onClick={() => setFmt(m)} className={`py-1.5 rounded border border-[var(--border-ink)] font-bold ${fmt === m ? "bg-[#222226] text-white" : "bg-[var(--paper)]"}`}>{l}</button>
+              ))}
+            </div>
+            <label className="block font-semibold">Quality ({quality}%)<input type="range" min={10} max={100} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function StudioProBatch4Renderer(props: ToolProps) {
   switch (props.slug) {
+    case "image-resize":
+      return <ImageResizerStudioPro {...props} />;
     case "image-watermark":
       return <ImageWatermarkStudioPro {...props} />;
     case "image-compare":
       return <ImageCompareStudioPro {...props} />;
     case "image-dimensions":
+    case "image-metadata":
+    case "remove-metadata":
     case "exif-viewer":
     case "remove-exif":
       return <ImageDimensionsStudioPro {...props} />;

@@ -920,6 +920,7 @@ export function StudioProBatch2Renderer(props: ToolProps) {
       return <ImagesToPdfStudioPro {...props} />;
     case "batch-images":
     case "batch-convert":
+    case "image-convert":
     case "batch-resize":
     case "batch-compress":
     case "bmp-to-png":

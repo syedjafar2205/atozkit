@@ -919,6 +919,8 @@ export function StudioProBatch3Renderer(props: ToolProps) {
     case "image-border":
     case "batch-crop":
     case "batch-rotate":
+    case "image-rotate":
+    case "image-crop":
     case "image-transform":
     case "image-flip":
       return <TransformFrameStudioPro {...props} />;

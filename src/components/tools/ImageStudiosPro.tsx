@@ -1134,6 +1134,7 @@ export function ImageStudiosProRenderer(props: ToolProps) {
     case "browser-mockup":
       return <ScreenshotStudioPro {...props} />;
     case "image-compress":
+    case "image-optimizer":
       return <ImageCompressStudio {...props} />;
     case "image-filters":
     case "image-effects":
