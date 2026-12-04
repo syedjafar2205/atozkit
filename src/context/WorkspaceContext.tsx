@@ -47,7 +47,7 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const STORAGE_KEY = "localkit_workspace_v1";
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<"dark" | "light">("dark");
+  const [theme, setThemeState] = useState<"dark" | "light">("light");
   const [favorites, setFavorites] = useState<string[]>(["json-formatter", "image-compress", "pdf-merge"]);
   const [recentTools, setRecentTools] = useState<string[]>([]);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);

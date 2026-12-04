@@ -198,16 +198,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             setSearchOpen(true);
             setMobileMenuOpen(false);
           }}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-[var(--paper)] border-2 border-[var(--border-ink)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 bg-[var(--paper-2)] brutal-btn text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="w-3.5 h-3.5 shrink-0" />
             {!sidebarCollapsed && <span>Search everything</span>}
           </span>
           {!sidebarCollapsed && (
-            <kbd className="mono-label px-1.5 py-0.5 bg-[var(--paper-3)] border border-[var(--border-ink)] text-[10px]">
-              Ctrl K
-            </kbd>
+            <span className="flex items-center gap-1 shrink-0">
+              <kbd className="mono-label px-1.5 py-0.5 bg-[var(--paper)] border border-[var(--border-ink)] rounded text-[10px]">
+                Ctrl
+              </kbd>
+              <kbd className="mono-label px-1.5 py-0.5 bg-[var(--paper)] border border-[var(--border-ink)] rounded text-[10px]">
+                K
+              </kbd>
+            </span>
           )}
         </button>
       </div>
@@ -494,9 +499,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </select>
             <button
               onClick={() => setLocalModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 border-2 border-[var(--border-ink)] bg-[var(--accent-mint-bg)] text-[var(--accent-mint)] mono-label font-bold"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#8be26b] text-[#111111] brutal-btn mono-label font-bold"
             >
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-mint)]" />
+              <span className="w-2 h-2 rounded-full border border-[#111111] bg-white/70" />
               LOCAL
             </button>
             <button
